@@ -20,7 +20,7 @@
     "@iden3/js-jwz": "^1.12.2",
     "@nomicfoundation/hardhat-ethers": "^4.0.5",
     "@nomicfoundation/hardhat-ignition": "^3.0.8",
-    "@nomicfoundation/hardhat-ledger": "^3.0.3",
+    "@nomicfoundation/hardhat-ledger": "^4.0.0",
     "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^3.0.2",
     "@nomicfoundation/hardhat-verify": "^3.0.10",
     "@openzeppelin/contracts": "5.4.0",
