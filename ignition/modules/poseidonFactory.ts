@@ -1,7 +1,6 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { poseidonContract } from "circomlibjs";
-
-export type PoseidonCurve = "bn128" | "bls12381";
+import type { PoseidonCurve } from "./curves";
 
 export function buildPoseidonElementModule(
   moduleId: string,

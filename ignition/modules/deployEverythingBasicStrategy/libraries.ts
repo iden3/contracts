@@ -1,102 +1,34 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
-import { buildPoseidonElementModule } from "../poseidonFactory";
+import { buildPoseidonElementModules, buildSmtLibModule, mapCurves } from "../curves";
 
-export const Poseidon1Module = buildPoseidonElementModule(
-  "Poseidon1Module",
-  "Poseidon1Element",
-  1,
-  "bn128",
+export const poseidonModules = mapCurves(buildPoseidonElementModules);
+
+export const {
+  poseidon1: Poseidon1Module,
+  poseidon2: Poseidon2Module,
+  poseidon3: Poseidon3Module,
+  poseidon4: Poseidon4Module,
+  poseidon5: Poseidon5Module,
+  poseidon6: Poseidon6Module,
+} = poseidonModules.bn128;
+
+export const {
+  poseidon1: PoseidonBls1Module,
+  poseidon2: PoseidonBls2Module,
+  poseidon3: PoseidonBls3Module,
+  poseidon4: PoseidonBls4Module,
+  poseidon5: PoseidonBls5Module,
+  poseidon6: PoseidonBls6Module,
+} = poseidonModules.bls12381;
+
+export const smtLibModules = mapCurves(({ curve, infix }) =>
+  buildSmtLibModule(`SmtLib${infix}Module`, (m) => ({
+    poseidon2: m.useModule(poseidonModules[curve].poseidon2).poseidon,
+    poseidon3: m.useModule(poseidonModules[curve].poseidon3).poseidon,
+  })),
 );
 
-export const Poseidon2Module = buildPoseidonElementModule(
-  "Poseidon2Module",
-  "Poseidon2Element",
-  2,
-  "bn128",
-);
-
-export const Poseidon3Module = buildPoseidonElementModule(
-  "Poseidon3Module",
-  "Poseidon3Element",
-  3,
-  "bn128",
-);
-
-export const Poseidon4Module = buildPoseidonElementModule(
-  "Poseidon4Module",
-  "Poseidon4Element",
-  4,
-  "bn128",
-);
-
-export const Poseidon5Module = buildPoseidonElementModule(
-  "Poseidon5Module",
-  "Poseidon5Element",
-  5,
-  "bn128",
-);
-
-export const Poseidon6Module = buildPoseidonElementModule(
-  "Poseidon6Module",
-  "Poseidon6Element",
-  6,
-  "bn128",
-);
-
-export const PoseidonBls1Module = buildPoseidonElementModule(
-  "PoseidonBls1Module",
-  "PoseidonBls1Element",
-  1,
-  "bls12381",
-);
-
-export const PoseidonBls2Module = buildPoseidonElementModule(
-  "PoseidonBls2Module",
-  "PoseidonBls2Element",
-  2,
-  "bls12381",
-);
-
-export const PoseidonBls3Module = buildPoseidonElementModule(
-  "PoseidonBls3Module",
-  "PoseidonBls3Element",
-  3,
-  "bls12381",
-);
-
-export const PoseidonBls4Module = buildPoseidonElementModule(
-  "PoseidonBls4Module",
-  "PoseidonBls4Element",
-  4,
-  "bls12381",
-);
-
-export const PoseidonBls5Module = buildPoseidonElementModule(
-  "PoseidonBls5Module",
-  "PoseidonBls5Element",
-  5,
-  "bls12381",
-);
-
-export const PoseidonBls6Module = buildPoseidonElementModule(
-  "PoseidonBls6Module",
-  "PoseidonBls6Element",
-  6,
-  "bls12381",
-);
-
-export const SmtLibModule = buildModule("SmtLibModule", (m) => {
-  const poseidon2Element = m.useModule(Poseidon2Module).poseidon;
-  const poseidon3Element = m.useModule(Poseidon3Module).poseidon;
-
-  const smtLib = m.contract("SmtLib", [], {
-    libraries: {
-      PoseidonUnit2L: poseidon2Element,
-      PoseidonUnit3L: poseidon3Element,
-    },
-  });
-  return { smtLib };
-});
+export const { bn128: SmtLibModule, bls12381: SmtLibBlsModule } = smtLibModules;
 
 export const SpongePoseidonModule = buildModule("SpongePoseidonModule", (m) => {
   const poseidon6Element = m.useModule(Poseidon6Module).poseidon;

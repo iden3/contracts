@@ -1,28 +1,19 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { contractsInfo } from "../../helpers/constants";
+import { mapCurves } from "./curves";
+
+function buildContractAtModule(moduleId: string, contractName: string) {
+  return buildModule(moduleId, (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractName, contractAddress);
+    return { contract };
+  });
+}
 
 export const Create2AddressAnchorAtModule = buildModule("Create2AddressAnchorAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");
   const contract = m.contractAt(contractsInfo.CREATE2_ADDRESS_ANCHOR.name, contractAddress);
 
-  return { contract };
-});
-
-export const Poseidon1AtModule = buildModule("Poseidon1AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_1.name, contractAddress);
-  return { contract };
-});
-
-export const Poseidon2AtModule = buildModule("Poseidon2AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_2.name, contractAddress);
-  return { contract };
-});
-
-export const Poseidon3AtModule = buildModule("Poseidon3AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_3.name, contractAddress);
   return { contract };
 });
 
@@ -32,11 +23,26 @@ export const Poseidon4AtModule = buildModule("Poseidon4AtModule", (m) => {
   return { contract };
 });
 
-export const SmtLibAtModule = buildModule("SmtLibAtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.SMT_LIB.name, contractAddress);
-  return { contract };
-});
+export const contractsAtModules = mapCurves(({ infix }) => ({
+  poseidon1: buildContractAtModule(`Poseidon${infix}1AtModule`, contractsInfo.POSEIDON_1.name),
+  poseidon2: buildContractAtModule(`Poseidon${infix}2AtModule`, contractsInfo.POSEIDON_2.name),
+  poseidon3: buildContractAtModule(`Poseidon${infix}3AtModule`, contractsInfo.POSEIDON_3.name),
+  smtLib: buildContractAtModule(`SmtLib${infix}AtModule`, contractsInfo.SMT_LIB.name),
+}));
+
+export const {
+  poseidon1: Poseidon1AtModule,
+  poseidon2: Poseidon2AtModule,
+  poseidon3: Poseidon3AtModule,
+  smtLib: SmtLibAtModule,
+} = contractsAtModules.bn128;
+
+export const {
+  poseidon1: PoseidonBls1AtModule,
+  poseidon2: PoseidonBls2AtModule,
+  poseidon3: PoseidonBls3AtModule,
+  smtLib: SmtLibBlsAtModule,
+} = contractsAtModules.bls12381;
 
 export const VerifierLibAtModule = buildModule("VerifierLibAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");

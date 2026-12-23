@@ -468,6 +468,15 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  SMT_LIB_BLS: {
+    name: "SmtLib",
+    unifiedAddress: "0x03Fb9542025a8332317169bBe255c345cf9F37e5",
+    create2Calldata: "",
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
   POSEIDON_1: {
     name: "PoseidonUnit1L",
     unifiedAddress: "0xC72D76D7271924a2AD54a19D216640FeA3d138d9",
