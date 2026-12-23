@@ -43,6 +43,48 @@ export const Poseidon6Module = buildPoseidonElementModule(
   "bn128",
 );
 
+export const PoseidonBls1Module = buildPoseidonElementModule(
+  "PoseidonBls1Module",
+  "PoseidonBls1Element",
+  1,
+  "bls12381",
+);
+
+export const PoseidonBls2Module = buildPoseidonElementModule(
+  "PoseidonBls2Module",
+  "PoseidonBls2Element",
+  2,
+  "bls12381",
+);
+
+export const PoseidonBls3Module = buildPoseidonElementModule(
+  "PoseidonBls3Module",
+  "PoseidonBls3Element",
+  3,
+  "bls12381",
+);
+
+export const PoseidonBls4Module = buildPoseidonElementModule(
+  "PoseidonBls4Module",
+  "PoseidonBls4Element",
+  4,
+  "bls12381",
+);
+
+export const PoseidonBls5Module = buildPoseidonElementModule(
+  "PoseidonBls5Module",
+  "PoseidonBls5Element",
+  5,
+  "bls12381",
+);
+
+export const PoseidonBls6Module = buildPoseidonElementModule(
+  "PoseidonBls6Module",
+  "PoseidonBls6Element",
+  6,
+  "bls12381",
+);
+
 export const SmtLibModule = buildModule("SmtLibModule", (m) => {
   const poseidon2Element = m.useModule(Poseidon2Module).poseidon;
   const poseidon3Element = m.useModule(Poseidon3Module).poseidon;
@@ -90,4 +132,26 @@ export const PoseidonFacadeModule = buildModule("PoseidonFacadeModule", (m) => {
   });
 
   return { poseidonFacade };
+});
+
+export const PoseidonBlsFacadeModule = buildModule("PoseidonBlsFacadeModule", (m) => {
+  const poseidon1Element = m.useModule(PoseidonBls1Module).poseidon;
+  const poseidon2Element = m.useModule(PoseidonBls2Module).poseidon;
+  const poseidon3Element = m.useModule(PoseidonBls3Module).poseidon;
+  const poseidon4Element = m.useModule(PoseidonBls4Module).poseidon;
+  const poseidon5Element = m.useModule(PoseidonBls5Module).poseidon;
+  const poseidon6Element = m.useModule(PoseidonBls6Module).poseidon;
+
+  const poseidonBlsFacade = m.contract("PoseidonBlsFacade", [], {
+    libraries: {
+      PoseidonBlsUnit1L: poseidon1Element,
+      PoseidonBlsUnit2L: poseidon2Element,
+      PoseidonBlsUnit3L: poseidon3Element,
+      PoseidonBlsUnit4L: poseidon4Element,
+      PoseidonBlsUnit5L: poseidon5Element,
+      PoseidonBlsUnit6L: poseidon6Element,
+    },
+  });
+
+  return { poseidonBlsFacade };
 });

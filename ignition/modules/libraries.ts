@@ -44,6 +44,48 @@ export const Poseidon6Module = buildPoseidonElementModule(
   "bn128",
 );
 
+export const PoseidonBls1Module = buildPoseidonElementModule(
+  "PoseidonBls1Module",
+  "PoseidonBls1Element",
+  1,
+  "bls12381",
+);
+
+export const PoseidonBls2Module = buildPoseidonElementModule(
+  "PoseidonBls2Module",
+  "PoseidonBls2Element",
+  2,
+  "bls12381",
+);
+
+export const PoseidonBls3Module = buildPoseidonElementModule(
+  "PoseidonBls3Module",
+  "PoseidonBls3Element",
+  3,
+  "bls12381",
+);
+
+export const PoseidonBls4Module = buildPoseidonElementModule(
+  "PoseidonBls4Module",
+  "PoseidonBls4Element",
+  4,
+  "bls12381",
+);
+
+export const PoseidonBls5Module = buildPoseidonElementModule(
+  "PoseidonBls5Module",
+  "PoseidonBls5Element",
+  5,
+  "bls12381",
+);
+
+export const PoseidonBls6Module = buildPoseidonElementModule(
+  "PoseidonBls6Module",
+  "PoseidonBls6Element",
+  6,
+  "bls12381",
+);
+
 export const SmtLibModule = buildModule("SmtLibModule", (m) => {
   const poseidon2Element = m.useModule(Poseidon2AtModule).contract;
   const poseidon3Element = m.useModule(Poseidon3AtModule).contract;
