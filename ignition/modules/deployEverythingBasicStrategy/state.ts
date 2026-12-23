@@ -1,5 +1,7 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
-import { Poseidon1Module, SmtLibModule } from "./libraries";
+import { poseidonModules, smtLibModules } from "./libraries";
+import { CurveSpec, mapCurves } from "../curves";
+import { contractsAtModules } from "../contractsAt";
 import { Groth16VerifierStateTransitionModule } from "./groth16verifiers";
 import {
   contractsInfo,
@@ -26,69 +28,75 @@ const StateLibModule = buildModule("StateLibModule", (m) => {
   return { stateLib };
 });
 
-const StateImplementationModule = buildModule("StateImplementationModule", (m) => {
-  const poseidon1 = m.useModule(Poseidon1Module).poseidon;
-  const { groth16VerifierStateTransition: groth16Verifier } = m.useModule(
-    Groth16VerifierStateTransitionModule,
-  );
-  const { stateLib } = m.useModule(StateLibModule);
-  const { smtLib } = m.useModule(SmtLibModule);
-  const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
+function buildStateModule({ curve, infix, hasStateTransitionVerifier }: CurveSpec) {
+  const implementationModule = buildModule(`State${infix}ImplementationModule`, (m) => {
+    const poseidon1 = m.useModule(poseidonModules[curve].poseidon1).poseidon;
+    const groth16Verifier = hasStateTransitionVerifier
+      ? m.useModule(Groth16VerifierStateTransitionModule).groth16VerifierStateTransition
+      : m.useModule(contractsAtModules[curve].stateTransitionVerifier).contract;
+    const { stateLib } = m.useModule(StateLibModule);
+    const { smtLib } = m.useModule(smtLibModules[curve]);
+    const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
 
-  const implementation = m.contract(contractsInfo.STATE.name, [], {
-    libraries: {
-      StateLib: stateLib,
-      SmtLib: smtLib,
-      PoseidonUnit1L: poseidon1,
-    },
+    const implementation = m.contract(contractsInfo.STATE.name, [], {
+      libraries: {
+        StateLib: stateLib,
+        SmtLib: smtLib,
+        PoseidonUnit1L: poseidon1,
+      },
+    });
+
+    return {
+      crossChainProofValidator,
+      groth16Verifier,
+      implementation,
+      stateLib,
+      smtLib,
+    };
   });
 
-  return {
-    crossChainProofValidator,
-    groth16Verifier,
-    implementation,
-    stateLib,
-    smtLib,
-  };
-});
+  const proxyModule = buildModule(`State${infix}ProxyModule`, (m) => {
+    const { crossChainProofValidator, groth16Verifier, implementation, stateLib, smtLib } =
+      m.useModule(implementationModule);
 
-const StateProxyModule = buildModule("StateProxyModule", (m) => {
-  const { crossChainProofValidator, groth16Verifier, implementation, stateLib, smtLib } =
-    m.useModule(StateImplementationModule);
+    const proxyAdminOwner = m.getAccount(0);
 
-  const proxyAdminOwner = m.getAccount(0);
+    const defaultIdType = m.getParameter("defaultIdType");
+    if (!defaultIdType) {
+      throw new Error(`Failed to find defaultIdType in Map for chainId ${defaultIdType}`);
+    }
+    const initializeData = m.encodeFunctionCall(implementation, "initialize", [
+      groth16Verifier,
+      defaultIdType,
+      proxyAdminOwner,
+      crossChainProofValidator,
+    ]);
 
-  const defaultIdType = m.getParameter("defaultIdType");
-  if (!defaultIdType) {
-    throw new Error(`Failed to find defaultIdType in Map for chainId ${defaultIdType}`);
-  }
-  const initializeData = m.encodeFunctionCall(implementation, "initialize", [
-    groth16Verifier,
-    defaultIdType,
-    proxyAdminOwner,
-    crossChainProofValidator,
-  ]);
+    const proxy = m.contract(
+      "TransparentUpgradeableProxy",
+      {
+        abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
+        contractName: "TransparentUpgradeableProxy",
+        bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
+        sourceName: "",
+        linkReferences: {},
+      },
+      [implementation, proxyAdminOwner, initializeData],
+    );
 
-  const proxy = m.contract(
-    "TransparentUpgradeableProxy",
-    {
-      abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
-      contractName: "TransparentUpgradeableProxy",
-      bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
-      sourceName: "",
-      linkReferences: {},
-    },
-    [implementation, proxyAdminOwner, initializeData],
-  );
+    return { proxy, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier };
+  });
 
-  return { proxy, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier };
-});
+  return buildModule(`State${infix}Module`, (m) => {
+    const { proxy, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier } =
+      m.useModule(proxyModule);
+    const state = m.contractAt(contractsInfo.STATE.name, proxy);
+    return { state, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier };
+  });
+}
 
-const StateModule = buildModule("StateModule", (m) => {
-  const { proxy, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier } =
-    m.useModule(StateProxyModule);
-  const state = m.contractAt(contractsInfo.STATE.name, proxy);
-  return { state, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier };
-});
+export const stateModules = mapCurves(buildStateModule);
 
-export default StateModule;
+export const StateBlsModule = stateModules.bls12381;
+
+export default stateModules.bn128;

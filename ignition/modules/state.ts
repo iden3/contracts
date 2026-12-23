@@ -5,46 +5,13 @@ import {
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
 } from "../../helpers/constants";
 import { Groth16VerifierStateTransitionModule } from "./groth16verifiers";
+import { CurveSpec, mapCurves } from "./curves";
 import {
+  contractsAtModules,
   Create2AddressAnchorAtModule,
   CrossChainProofValidatorAtModule,
-  Groth16VerifierStateTransitionAtModule,
-  Poseidon1AtModule,
-  SmtLibAtModule,
-  StateAtModule,
   StateLibAtModule,
-  StateNewImplementationAtModule,
 } from "./contractsAt";
-
-const StateProxyFirstImplementationModule = buildModule(
-  "StateProxyFirstImplementationModule",
-  (m) => {
-    const proxyAdminOwner = m.getParameter("proxyAdminOwner");
-
-    // This contract is supposed to be deployed to the same address across many networks,
-    // so the first implementation address is a dummy contract that does nothing but accepts any calldata.
-    // Therefore, it is a mechanism to deploy TransparentUpgradeableProxy contract
-    // with constant constructor arguments, so predictable init bytecode and predictable CREATE2 address.
-    // Subsequent upgrades are supposed to switch this proxy to the real implementation.
-
-    const create2AddressAnchor = m.useModule(Create2AddressAnchorAtModule).contract;
-    const proxy = m.contract(
-      "TransparentUpgradeableProxy",
-      {
-        abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
-        contractName: "TransparentUpgradeableProxy",
-        bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
-        sourceName: "",
-        linkReferences: {},
-      },
-      [create2AddressAnchor, proxyAdminOwner, contractsInfo.STATE.create2Calldata],
-    );
-    const proxyAdminAddress = m.readEventArgument(proxy, "AdminChanged", "newAdmin");
-    const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
-
-    return { proxyAdmin, proxy };
-  },
-);
 
 export const StateLibModule = buildModule("StateLibModule", (m) => {
   const stateLib = m.contract("StateLib");
@@ -65,105 +32,146 @@ export const CrossChainProofValidatorModule = buildModule("CrossChainProofValida
   return { crossChainProofValidator };
 });
 
-const StateFinalImplementationModule = buildModule("StateFinalImplementationModule", (m) => {
-  const poseidon1 = m.useModule(Poseidon1AtModule).contract;
-  const { groth16VerifierStateTransition: groth16Verifier } = m.useModule(
-    Groth16VerifierStateTransitionModule,
-  );
-  const { stateLib } = m.useModule(StateLibModule);
-  const smtLib = m.useModule(SmtLibAtModule).contract;
-  const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
+function buildStateModules({ curve, infix, stateProxy, hasStateTransitionVerifier }: CurveSpec) {
+  const contractsAt = contractsAtModules[curve];
 
-  const newImplementation = m.contract(contractsInfo.STATE.name, [], {
-    libraries: {
-      StateLib: stateLib,
-      SmtLib: smtLib,
-      PoseidonUnit1L: poseidon1,
+  const proxyFirstImplementationModule = buildModule(
+    `State${infix}ProxyFirstImplementationModule`,
+    (m) => {
+      const proxyAdminOwner = m.getParameter("proxyAdminOwner");
+
+      // This contract is supposed to be deployed to the same address across many networks,
+      // so the first implementation address is a dummy contract that does nothing but accepts any calldata.
+      // Therefore, it is a mechanism to deploy TransparentUpgradeableProxy contract
+      // with constant constructor arguments, so predictable init bytecode and predictable CREATE2 address.
+      // Subsequent upgrades are supposed to switch this proxy to the real implementation.
+
+      const create2AddressAnchor = m.useModule(Create2AddressAnchorAtModule).contract;
+      const proxy = m.contract(
+        "TransparentUpgradeableProxy",
+        {
+          abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
+          contractName: "TransparentUpgradeableProxy",
+          bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
+          sourceName: "",
+          linkReferences: {},
+        },
+        [create2AddressAnchor, proxyAdminOwner, stateProxy.create2Calldata],
+      );
+      const proxyAdminAddress = m.readEventArgument(proxy, "AdminChanged", "newAdmin");
+      const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+
+      return { proxyAdmin, proxy };
     },
-  });
-
-  return {
-    crossChainProofValidator,
-    groth16Verifier,
-    stateLib,
-    newImplementation,
-  };
-});
-
-export const StateProxyModule = buildModule("StateProxyModule", (m) => {
-  const { proxy, proxyAdmin } = m.useModule(StateProxyFirstImplementationModule);
-  const { crossChainProofValidator, groth16Verifier, stateLib, newImplementation } = m.useModule(
-    StateFinalImplementationModule,
   );
 
-  return {
-    crossChainProofValidator,
-    groth16Verifier,
-    stateLib,
-    newImplementation,
-    proxyAdmin,
-    proxy,
-  };
-});
+  const finalImplementationModule = buildModule(`State${infix}FinalImplementationModule`, (m) => {
+    const poseidon1 = m.useModule(contractsAt.poseidon1).contract;
+    const groth16Verifier = hasStateTransitionVerifier
+      ? m.useModule(Groth16VerifierStateTransitionModule).groth16VerifierStateTransition
+      : m.useModule(contractsAt.stateTransitionVerifier).contract;
+    const { stateLib } = m.useModule(StateLibModule);
+    const smtLib = m.useModule(contractsAt.smtLib).contract;
+    const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
 
-const StateProxyFinalImplementationModule = buildModule(
-  "StateProxyFinalImplementationModule",
-  (m) => {
-    const { proxy, proxyAdmin } = m.useModule(StateAtModule);
-    const { contract: newImplementation } = m.useModule(StateNewImplementationAtModule);
-    const { contract: groth16Verifier } = m.useModule(Groth16VerifierStateTransitionAtModule);
-    const { contract: crossChainProofValidator } = m.useModule(CrossChainProofValidatorAtModule);
-    const { contract: stateLib } = m.useModule(StateLibAtModule);
-
-    const proxyAdminOwner = m.getAccount(0);
-    const defaultIdType = m.getParameter("defaultIdType");
-
-    if (!defaultIdType) {
-      throw new Error(`Failed to find defaultIdType in Map for chainId ${defaultIdType}`);
-    }
-    const initializeData = m.encodeFunctionCall(newImplementation, "initialize", [
-      groth16Verifier,
-      defaultIdType,
-      proxyAdminOwner,
-      crossChainProofValidator,
-    ]);
-
-    m.call(proxyAdmin, "upgradeAndCall", [proxy, newImplementation, initializeData], {
-      from: proxyAdminOwner,
+    const newImplementation = m.contract(contractsInfo.STATE.name, [], {
+      libraries: {
+        StateLib: stateLib,
+        SmtLib: smtLib,
+        PoseidonUnit1L: poseidon1,
+      },
     });
 
     return {
-      proxy,
-      proxyAdmin,
-      newImplementation,
-      groth16Verifier,
       crossChainProofValidator,
+      groth16Verifier,
       stateLib,
+      newImplementation,
     };
-  },
-);
+  });
 
-const StateModule = buildModule("StateModule", (m) => {
-  const {
-    crossChainProofValidator,
-    groth16Verifier,
-    stateLib,
-    newImplementation,
-    proxyAdmin,
-    proxy,
-  } = m.useModule(StateProxyFinalImplementationModule);
+  const proxyModule = buildModule(`State${infix}ProxyModule`, (m) => {
+    const { proxy, proxyAdmin } = m.useModule(proxyFirstImplementationModule);
+    const { crossChainProofValidator, groth16Verifier, stateLib, newImplementation } =
+      m.useModule(finalImplementationModule);
 
-  const state = m.contractAt(contractsInfo.STATE.name, proxy);
+    return {
+      crossChainProofValidator,
+      groth16Verifier,
+      stateLib,
+      newImplementation,
+      proxyAdmin,
+      proxy,
+    };
+  });
 
-  return {
-    state,
-    crossChainProofValidator,
-    groth16Verifier,
-    stateLib,
-    newImplementation,
-    proxyAdmin,
-    proxy,
-  };
-});
+  const proxyFinalImplementationModule = buildModule(
+    `State${infix}ProxyFinalImplementationModule`,
+    (m) => {
+      const { proxy, proxyAdmin } = m.useModule(contractsAt.state);
+      const { contract: newImplementation } = m.useModule(contractsAt.stateNewImplementation);
+      const { contract: groth16Verifier } = m.useModule(contractsAt.stateTransitionVerifier);
+      const { contract: crossChainProofValidator } = m.useModule(CrossChainProofValidatorAtModule);
+      const { contract: stateLib } = m.useModule(StateLibAtModule);
 
-export default StateModule;
+      const proxyAdminOwner = m.getAccount(0);
+      const defaultIdType = m.getParameter("defaultIdType");
+
+      if (!defaultIdType) {
+        throw new Error(`Failed to find defaultIdType in Map for chainId ${defaultIdType}`);
+      }
+      const initializeData = m.encodeFunctionCall(newImplementation, "initialize", [
+        groth16Verifier,
+        defaultIdType,
+        proxyAdminOwner,
+        crossChainProofValidator,
+      ]);
+
+      m.call(proxyAdmin, "upgradeAndCall", [proxy, newImplementation, initializeData], {
+        from: proxyAdminOwner,
+      });
+
+      return {
+        proxy,
+        proxyAdmin,
+        newImplementation,
+        groth16Verifier,
+        crossChainProofValidator,
+        stateLib,
+      };
+    },
+  );
+
+  const stateModule = buildModule(`State${infix}Module`, (m) => {
+    const {
+      crossChainProofValidator,
+      groth16Verifier,
+      stateLib,
+      newImplementation,
+      proxyAdmin,
+      proxy,
+    } = m.useModule(proxyFinalImplementationModule);
+
+    const state = m.contractAt(contractsInfo.STATE.name, proxy);
+
+    return {
+      state,
+      crossChainProofValidator,
+      groth16Verifier,
+      stateLib,
+      newImplementation,
+      proxyAdmin,
+      proxy,
+    };
+  });
+
+  return { proxyModule, stateModule };
+}
+
+export const stateModules = mapCurves(buildStateModules);
+
+export const StateProxyModule = stateModules.bn128.proxyModule;
+export const StateBlsProxyModule = stateModules.bls12381.proxyModule;
+export const StateBlsModule = stateModules.bls12381.stateModule;
+
+export default stateModules.bn128.stateModule;

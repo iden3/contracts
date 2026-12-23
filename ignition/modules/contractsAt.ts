@@ -10,6 +10,16 @@ function buildContractAtModule(moduleId: string, contractName: string) {
   });
 }
 
+function buildProxyAtModule(moduleId: string, contractName: string) {
+  return buildModule(moduleId, (m) => {
+    const proxyAddress = m.getParameter("proxyAddress");
+    const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+    const proxy = m.contractAt(contractName, proxyAddress);
+    const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+    return { proxy, proxyAdmin };
+  });
+}
+
 export const Create2AddressAnchorAtModule = buildModule("Create2AddressAnchorAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");
   const contract = m.contractAt(contractsInfo.CREATE2_ADDRESS_ANCHOR.name, contractAddress);
@@ -22,27 +32,6 @@ export const Poseidon4AtModule = buildModule("Poseidon4AtModule", (m) => {
   const contract = m.contractAt(contractsInfo.POSEIDON_4.name, contractAddress);
   return { contract };
 });
-
-export const contractsAtModules = mapCurves(({ infix }) => ({
-  poseidon1: buildContractAtModule(`Poseidon${infix}1AtModule`, contractsInfo.POSEIDON_1.name),
-  poseidon2: buildContractAtModule(`Poseidon${infix}2AtModule`, contractsInfo.POSEIDON_2.name),
-  poseidon3: buildContractAtModule(`Poseidon${infix}3AtModule`, contractsInfo.POSEIDON_3.name),
-  smtLib: buildContractAtModule(`SmtLib${infix}AtModule`, contractsInfo.SMT_LIB.name),
-}));
-
-export const {
-  poseidon1: Poseidon1AtModule,
-  poseidon2: Poseidon2AtModule,
-  poseidon3: Poseidon3AtModule,
-  smtLib: SmtLibAtModule,
-} = contractsAtModules.bn128;
-
-export const {
-  poseidon1: PoseidonBls1AtModule,
-  poseidon2: PoseidonBls2AtModule,
-  poseidon3: PoseidonBls3AtModule,
-  smtLib: SmtLibBlsAtModule,
-} = contractsAtModules.bls12381;
 
 export const VerifierLibAtModule = buildModule("VerifierLibAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");
@@ -77,19 +66,39 @@ export const CrossChainProofValidatorAtModule = buildModule(
   },
 );
 
-export const StateNewImplementationAtModule = buildModule("StateNewImplementationAtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.STATE.name, contractAddress);
-  return { contract };
-});
+export const contractsAtModules = mapCurves(({ infix, hasStateTransitionVerifier }) => ({
+  poseidon1: buildContractAtModule(`Poseidon${infix}1AtModule`, contractsInfo.POSEIDON_1.name),
+  poseidon2: buildContractAtModule(`Poseidon${infix}2AtModule`, contractsInfo.POSEIDON_2.name),
+  poseidon3: buildContractAtModule(`Poseidon${infix}3AtModule`, contractsInfo.POSEIDON_3.name),
+  smtLib: buildContractAtModule(`SmtLib${infix}AtModule`, contractsInfo.SMT_LIB.name),
+  stateTransitionVerifier: hasStateTransitionVerifier
+    ? Groth16VerifierStateTransitionAtModule
+    : buildContractAtModule(`State${infix}TransitionVerifierAtModule`, "IStateTransitionVerifier"),
+  stateNewImplementation: buildContractAtModule(
+    `State${infix}NewImplementationAtModule`,
+    contractsInfo.STATE.name,
+  ),
+  state: buildProxyAtModule(`State${infix}AtModule`, contractsInfo.STATE.name),
+}));
 
-export const StateAtModule = buildModule("StateAtModule", (m) => {
-  const proxyAddress = m.getParameter("proxyAddress");
-  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
-  const proxy = m.contractAt(contractsInfo.STATE.name, proxyAddress);
-  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
-  return { proxy, proxyAdmin };
-});
+export const {
+  poseidon1: Poseidon1AtModule,
+  poseidon2: Poseidon2AtModule,
+  poseidon3: Poseidon3AtModule,
+  smtLib: SmtLibAtModule,
+  stateNewImplementation: StateNewImplementationAtModule,
+  state: StateAtModule,
+} = contractsAtModules.bn128;
+
+export const {
+  poseidon1: PoseidonBls1AtModule,
+  poseidon2: PoseidonBls2AtModule,
+  poseidon3: PoseidonBls3AtModule,
+  smtLib: SmtLibBlsAtModule,
+  stateTransitionVerifier: StateBlsTransitionVerifierAtModule,
+  stateNewImplementation: StateBlsNewImplementationAtModule,
+  state: StateBlsAtModule,
+} = contractsAtModules.bls12381;
 
 export const UniversalVerifierNewImplementationAtModule = buildModule(
   "UniversalVerifierNewImplementationAtModule",
