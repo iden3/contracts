@@ -200,6 +200,22 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  STATE_BLS: {
+    name: "State",
+    version: "2.6.3",
+    unifiedAddress: "0x38652BA24c138061F21950Cb742C3B575236bD73",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.StateBls")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.StateBls")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
   VALIDATOR_SIG: {
     name: "CredentialAtomicQuerySigV2Validator",
     version: "3.1.0",
@@ -462,6 +478,15 @@ export const contractsInfo = Object.freeze({
   SMT_LIB: {
     name: "SmtLib",
     unifiedAddress: "0x682364078e26C1626abD2B95109D2019E241F0F6",
+    create2Calldata: "",
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  SMT_LIB_BLS: {
+    name: "SmtLib",
+    unifiedAddress: "0x03Fb9542025a8332317169bBe255c345cf9F37e5",
     create2Calldata: "",
     verificationOpts: {
       constructorArgsImplementation: [],
