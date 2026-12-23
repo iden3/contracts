@@ -1,8 +1,10 @@
 import { expect } from "chai";
 import { network } from "hardhat";
-import { prepareInputs } from "../utils/state-utils";
+import { prepareInputs, prepareInputsBls } from "../utils/state-utils";
 import authV2Json from "../integration-tests/data/user_genesis_authV2.json";
 import authV3Json from "../integration-tests/data/user_genesis_authV3.json";
+import authV4Json from "../integration-tests/data/user_genesis_authV4.json";
+import authV4_8_32Json from "../integration-tests/data/user_genesis_authV4_8_32.json";
 import linkedMultiQueryJson from "../integration-tests/data/user_linked_multi_query.json";
 import mtpJson from "../validators/mtp/data/valid_mtp_user_genesis.json";
 import sigJson from "../validators/sig/data/valid_sig_user_genesis.json";
@@ -16,6 +18,10 @@ const { ethers } = await network.connect();
 // so without this check a proof for signal s also verifies for s + r.
 const SNARK_SCALAR_FIELD =
   21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+
+// BLS12-381 scalar field modulus.
+const BLS_SCALAR_FIELD =
+  52435875175126190479447740508185965837690552500527637822603658699938581184513n;
 
 // Each fixture has a public signal small enough (< q - r) that s + r still fits in the
 // base field, so an old-template verifier checking against q would accept it.
@@ -33,9 +39,14 @@ const wrapperCases = [
   },
 ];
 
-function shiftSignal(inputs: string[], index: number): string[] {
+const blsWrapperCases = [
+  { contract: "Groth16VerifierAuthV4Wrapper", json: authV4Json, signalIndex: 1 },
+  { contract: "Groth16VerifierAuthV4_8_32Wrapper", json: authV4_8_32Json, signalIndex: 1 },
+];
+
+function shiftSignal(inputs: string[], index: number, modulus = SNARK_SCALAR_FIELD): string[] {
   const shifted = [...inputs];
-  shifted[index] = (BigInt(inputs[index]) + SNARK_SCALAR_FIELD).toString();
+  shifted[index] = (BigInt(inputs[index]) + modulus).toString();
   return shifted;
 }
 
@@ -47,6 +58,17 @@ describe("Groth16 verifiers reject public signals outside the scalar field", fun
 
       expect(await verifier.verify(pi_a, pi_b, pi_c, inputs)).to.be.true;
       expect(await verifier.verify(pi_a, pi_b, pi_c, shiftSignal(inputs, signalIndex))).to.be.false;
+    });
+  }
+
+  for (const { contract, json, signalIndex } of blsWrapperCases) {
+    it(`${contract}: signal + r is rejected`, async () => {
+      const verifier = await ethers.deployContract(contract);
+      const { inputs, pi_a, pi_b, pi_c } = prepareInputsBls(json);
+      const shifted = shiftSignal(inputs, signalIndex, BLS_SCALAR_FIELD);
+
+      expect(await verifier.verify(pi_a, pi_b, pi_c, inputs)).to.be.true;
+      expect(await verifier.verify(pi_a, pi_b, pi_c, shifted)).to.be.false;
     });
   }
 
