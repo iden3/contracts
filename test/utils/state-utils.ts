@@ -1,3 +1,4 @@
+import { ethers } from "ethers";
 type Grow<T, A extends Array<T>> = ((x: T, ...xs: A) => void) extends (...a: infer X) => void
   ? X
   : never;
@@ -156,6 +157,24 @@ export function prepareInputs(json: any): any {
   };
 
   return { inputs: pub_signals, ...preparedProof };
+}
+
+// snarkjs BLS12-381 proof to EIP-2537 words: each base field element is two words and,
+// unlike BN254, the G2 coefficients keep the (c0, c1) order.
+export function prepareInputsBls(json: any): any {
+  const { proof, pub_signals } = json;
+  const { pi_a, pi_b, pi_c } = proof;
+  const toWords = (element: string) => {
+    const word = ethers.toBeHex(BigInt(element), 64);
+    return [ethers.dataSlice(word, 0, 32), ethers.dataSlice(word, 32)];
+  };
+
+  return {
+    inputs: pub_signals,
+    pi_a: pi_a.slice(0, 2).flatMap(toWords),
+    pi_b: pi_b.slice(0, 2).flat().flatMap(toWords),
+    pi_c: pi_c.slice(0, 2).flatMap(toWords),
+  };
 }
 export interface VerificationInfo {
   inputs: Array<string>;

@@ -356,6 +356,38 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  VALIDATOR_AUTH_V4: {
+    name: "AuthV4Validator",
+    version: "1.0.0",
+    unifiedAddress: "0xAe724D8E54F1cb352038C5C2A36ccA57481b2635",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4Validator")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4Validator")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
+  VALIDATOR_AUTH_V4_8_32: {
+    name: "AuthV4_8_32Validator",
+    version: "1.0.0",
+    unifiedAddress: "0x85231a24bf326ACd2A3bE6F07C4a16DaE4c81E53",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4_8_32Validator")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4_8_32Validator")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
   VALIDATOR_ETH_IDENTITY: {
     name: "EthIdentityValidator",
     version: "1.0.0",
@@ -595,6 +627,28 @@ export const contractsInfo = Object.freeze({
     verificationOpts: {
       contract:
         "contracts/lib/groth16-verifiers/Groth16VerifierAuthV3_8_32Wrapper.sol:Groth16VerifierAuthV3_8_32Wrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_AUTH_V4: {
+    name: "Groth16VerifierAuthV4Wrapper",
+    unifiedAddress: "",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierAuthV4Wrapper.sol:Groth16VerifierAuthV4Wrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_AUTH_V4_8_32: {
+    name: "Groth16VerifierAuthV4_8_32Wrapper",
+    unifiedAddress: "",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierAuthV4_8_32Wrapper.sol:Groth16VerifierAuthV4_8_32Wrapper",
       constructorArgsImplementation: [],
       libraries: {},
     },

@@ -371,6 +371,27 @@ export const Groth16VerifierAuthV3_8_32WrapperAtModule = buildModule(
   },
 );
 
+export const Groth16VerifierAuthV4WrapperAtModule = buildModule(
+  "Groth16VerifierAuthV4WrapperAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.GROTH16_VERIFIER_AUTH_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const Groth16VerifierAuthV4_8_32WrapperAtModule = buildModule(
+  "Groth16VerifierAuthV4_8_32WrapperAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(
+      contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.name,
+      contractAddress,
+    );
+    return { contract };
+  },
+);
+
 export const AuthV2ValidatorNewImplementationAtModule = buildModule(
   "AuthV2ValidatorNewImplementationAtModule",
   (m) => {
@@ -418,6 +439,40 @@ export const AuthV3_8_32ValidatorAtModule = buildModule("AuthV3_8_32ValidatorAtM
   const proxyAddress = m.getParameter("proxyAddress");
   const proxyAdminAddress = m.getParameter("proxyAdminAddress");
   const proxy = m.contractAt(contractsInfo.VALIDATOR_AUTH_V3_8_32.name, proxyAddress);
+  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+  return { proxy, proxyAdmin };
+});
+
+export const AuthV4ValidatorNewImplementationAtModule = buildModule(
+  "AuthV4ValidatorNewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const AuthV4ValidatorAtModule = buildModule("AuthV4ValidatorAtModule", (m) => {
+  const proxyAddress = m.getParameter("proxyAddress");
+  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+  const proxy = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4.name, proxyAddress);
+  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+  return { proxy, proxyAdmin };
+});
+
+export const AuthV4_8_32ValidatorNewImplementationAtModule = buildModule(
+  "AuthV4_8_32ValidatorNewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4_8_32.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const AuthV4_8_32ValidatorAtModule = buildModule("AuthV4_8_32ValidatorAtModule", (m) => {
+  const proxyAddress = m.getParameter("proxyAddress");
+  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+  const proxy = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4_8_32.name, proxyAddress);
   const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
   return { proxy, proxyAdmin };
 });
