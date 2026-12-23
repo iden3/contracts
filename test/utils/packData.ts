@@ -149,6 +149,13 @@ export function packZKProof(inputs: string[], a: string[], b: string[][], c: str
   );
 }
 
+export function packZKProofBls(inputs: string[], a: string[], b: string[], c: string[]): string {
+  return abiCoder.encode(
+    ["uint256[] inputs", "uint256[4]", "uint256[8]", "uint256[4]"],
+    [inputs, a, b, c],
+  );
+}
+
 export async function buildCrossChainProofs(
   crossChainProofsMessages: any[],
   signer: any,

@@ -98,3 +98,16 @@ export const Groth16VerifierAuthV3_8_32Module = buildModule(
     return { groth16VerifierAuthV3_8_32 };
   },
 );
+
+export const Groth16VerifierAuthV4Module = buildModule("Groth16VerifierAuthV4Module", (m) => {
+  const groth16VerifierAuthV4 = m.contract(contractsInfo.GROTH16_VERIFIER_AUTH_V4.name);
+  return { groth16VerifierAuthV4 };
+});
+
+export const Groth16VerifierAuthV4_8_32Module = buildModule(
+  "Groth16VerifierAuthV4_8_32Module",
+  (m) => {
+    const groth16VerifierAuthV4_8_32 = m.contract(contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.name);
+    return { groth16VerifierAuthV4_8_32 };
+  },
+);
