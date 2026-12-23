@@ -1,101 +1,47 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
-import { poseidonContract } from "circomlibjs";
+import { buildPoseidonElementModule } from "../poseidonFactory";
 
-export const Poseidon1Module = buildModule("Poseidon1Module", (m) => {
-  const nInputs = 1;
-  const abi = poseidonContract.generateABI(nInputs);
-  const bytecode = poseidonContract.createCode(nInputs);
-  const contractName = "Poseidon1Element";
+export const Poseidon1Module = buildPoseidonElementModule(
+  "Poseidon1Module",
+  "Poseidon1Element",
+  1,
+  "bn128",
+);
 
-  const poseidon = m.contract(contractName, {
-    abi: abi,
-    contractName: contractName,
-    bytecode: bytecode,
-    sourceName: "",
-    linkReferences: {},
-  });
-  return { poseidon };
-});
+export const Poseidon2Module = buildPoseidonElementModule(
+  "Poseidon2Module",
+  "Poseidon2Element",
+  2,
+  "bn128",
+);
 
-export const Poseidon2Module = buildModule("Poseidon2Module", (m) => {
-  const nInputs = 2;
-  const abi = poseidonContract.generateABI(nInputs);
-  const bytecode = poseidonContract.createCode(nInputs);
-  const contractName = "Poseidon2Element";
+export const Poseidon3Module = buildPoseidonElementModule(
+  "Poseidon3Module",
+  "Poseidon3Element",
+  3,
+  "bn128",
+);
 
-  const poseidon = m.contract(contractName, {
-    abi: abi,
-    contractName: contractName,
-    bytecode: bytecode,
-    sourceName: "",
-    linkReferences: {},
-  });
-  return { poseidon };
-});
+export const Poseidon4Module = buildPoseidonElementModule(
+  "Poseidon4Module",
+  "Poseidon4Element",
+  4,
+  "bn128",
+);
 
-export const Poseidon3Module = buildModule("Poseidon3Module", (m) => {
-  const nInputs = 3;
-  const abi = poseidonContract.generateABI(nInputs);
-  const bytecode = poseidonContract.createCode(nInputs);
-  const contractName = "Poseidon3Element";
+export const Poseidon5Module = buildPoseidonElementModule(
+  "Poseidon5Module",
+  "Poseidon5Element",
+  5,
+  "bn128",
+);
 
-  const poseidon = m.contract(contractName, {
-    abi: abi,
-    contractName: contractName,
-    bytecode: bytecode,
-    sourceName: "",
-    linkReferences: {},
-  });
-  return { poseidon };
-});
-
-export const Poseidon4Module = buildModule("Poseidon4Module", (m) => {
-  const nInputs = 4;
-  const abi = poseidonContract.generateABI(nInputs);
-  const bytecode = poseidonContract.createCode(nInputs);
-  const contractName = "Poseidon4Element";
-
-  const poseidon = m.contract(contractName, {
-    abi: abi,
-    contractName: contractName,
-    bytecode: bytecode,
-    sourceName: "",
-    linkReferences: {},
-  });
-  return { poseidon };
-});
-
-export const Poseidon5Module = buildModule("Poseidon5Module", (m) => {
-  const nInputs = 5;
-  const abi = poseidonContract.generateABI(nInputs);
-  const bytecode = poseidonContract.createCode(nInputs);
-  const contractName = "Poseidon5Element";
-
-  const poseidon = m.contract(contractName, {
-    abi: abi,
-    contractName: contractName,
-    bytecode: bytecode,
-    sourceName: "",
-    linkReferences: {},
-  });
-  return { poseidon };
-});
-
-export const Poseidon6Module = buildModule("Poseidon6Module", (m) => {
-  const nInputs = 6;
-  const abi = poseidonContract.generateABI(nInputs);
-  const bytecode = poseidonContract.createCode(nInputs);
-  const contractName = "Poseidon6Element";
-
-  const poseidon = m.contract(contractName, {
-    abi: abi,
-    contractName: contractName,
-    bytecode: bytecode,
-    sourceName: "",
-    linkReferences: {},
-  });
-  return { poseidon };
-});
+export const Poseidon6Module = buildPoseidonElementModule(
+  "Poseidon6Module",
+  "Poseidon6Element",
+  6,
+  "bn128",
+);
 
 export const SmtLibModule = buildModule("SmtLibModule", (m) => {
   const poseidon2Element = m.useModule(Poseidon2Module).poseidon;
