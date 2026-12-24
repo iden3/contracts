@@ -4,13 +4,24 @@ import {
   chainIdInfoMap,
   CIRCUIT_ID_V4,
   contractsInfo,
+  TEN_YEARS,
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
 } from "../../../helpers/constants";
 import { getChainId } from "../../../helpers/helperUtils";
 import { packV3ValidatorParams } from "../../utils/validator-pack-utils";
-import { packZKProofBls } from "../../utils/packData";
+import {
+  packCrossChainProofs,
+  packGlobalStateUpdateWithSignature,
+  packIdentityStateUpdateWithSignature,
+  packZKProofBls,
+} from "../../utils/packData";
+import { prepareInputsBls } from "../../utils/state-utils";
 import { CredentialAtomicQueryV4ValidatorWithGroth16VerifierStubModule } from "../../../ignition/modules/deployEverythingBasicStrategy/testHelpers";
+import CredentialAtomicQueryV4ValidatorModule from "../../../ignition/modules/deployEverythingBasicStrategy/credentialAtomicQueryV4Validator";
+import { CURVES } from "../../../ignition/modules/curves";
+import bjjProof from "./data/valid_bjj_user_genesis_v4.json";
+import bjjProof_16_16_64_16_32 from "./data-16-16-64-16-32/valid_bjj_user_genesis_v4.json";
 
 const { ethers, networkHelpers, ignition } = await network.connect();
 
@@ -460,4 +471,159 @@ describe("Atomic V4 Validator", function () {
       ).to.be.revertedWithCustomError(implementation, "VerifierAddressesAndCircuitIDsMismatch");
     });
   });
+});
+
+// Proofs and public signals as the circuit build wrote them. The identities and the GIST root in
+// them exist on no chain, so the State learns them from the oracle: their id type is not one it
+// supports itself.
+const REAL_PROOFS = [
+  {
+    circuitId: CIRCUIT_ID_V4.AtomicQueryV4OnChain,
+    json: bjjProof,
+    wrapper: "Groth16VerifierCredentialAtomicQueryV4OnChainWrapper",
+    otherJson: bjjProof_16_16_64_16_32,
+  },
+  {
+    circuitId: CIRCUIT_ID_V4.AtomicQueryV4OnChain_16_16_64_16_32,
+    json: bjjProof_16_16_64_16_32,
+    wrapper: "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper",
+    otherJson: bjjProof,
+  },
+];
+const PROOF_ID_TYPE = "0x0112";
+const LOCAL_ID_TYPE = "0x0212";
+
+async function deployRealVerifierFixture() {
+  const [oracle] = await ethers.getSigners();
+  const oracleSigningAddress = chainIdInfoMap.get(await getChainId())?.oracleSigningAddress;
+  const contracts = await ignition.deploy(CredentialAtomicQueryV4ValidatorModule, {
+    parameters: {
+      CrossChainProofValidatorBlsModule: { oracleSigningAddress: oracleSigningAddress! },
+      StateBlsProxyModule: { defaultIdType: LOCAL_ID_TYPE },
+    },
+  });
+  const validator: any = contracts.credentialAtomicQueryV4Validator;
+  const state: any = contracts.state;
+  await validator.setProofExpirationTimeout(TEN_YEARS);
+
+  const signals = bjjProof.pub_signals.map(BigInt);
+  const signal = (name: (typeof SIGNALS)[number]) => signals[SIGNALS.indexOf(name)];
+  const timestamp = BigInt(await networkHelpers.time.latest());
+  const domain = CURVES.bls12381.crossChainProofDomain;
+  const sign = [oracle, false, false, domain] as const;
+  await state.processCrossChainProofs(
+    packCrossChainProofs([
+      {
+        proofType: "globalStateProof",
+        proof: await packGlobalStateUpdateWithSignature(
+          { timestamp, idType: PROOF_ID_TYPE, root: signal("gistRoot"), replacedAtTimestamp: 0n },
+          ...sign,
+        ),
+      },
+      {
+        proofType: "stateProof",
+        proof: await packIdentityStateUpdateWithSignature(
+          {
+            timestamp,
+            id: signal("issuerID"),
+            state: signal("issuerState"),
+            replacedAtTimestamp: 0n,
+          },
+          ...sign,
+        ),
+      },
+    ]),
+  );
+
+  return { validator };
+}
+
+describe("Atomic V4 Validator with the circuit verifiers", function () {
+  for (const { circuitId, json, wrapper, otherJson } of REAL_PROOFS) {
+    describe(`Tests for circuitId ${circuitId}`, function () {
+      async function setup() {
+        const contracts = await networkHelpers.loadFixture(deployRealVerifierFixture);
+        const { inputs, pi_a, pi_b, pi_c } = prepareInputsBls(json);
+        const signals = Object.fromEntries(
+          SIGNALS.map((name, i) => [name, BigInt(inputs[i])]),
+        ) as Signals;
+        // The query the proof was generated for.
+        const query = {
+          schema: 180410020913331409885634153623124536270n,
+          claimPathKey: 0n,
+          operator: 1n,
+          slotIndex: 2n,
+          value: [10n],
+          queryHash: signals.circuitQueryHash,
+          circuitIds: [circuitId],
+          skipClaimRevocationCheck: false,
+          groupID: 0n,
+          nullifierSessionID: 0n,
+          proofType: 1n,
+          verifierID: 21929109382993718606847853573861987353620810345503358891473103689157378049n,
+        };
+        const submit = (proof: { inputs: string[]; a: string[]; b: string[]; c: string[] }) =>
+          contracts.validator.verify(
+            ethers.getAddress(reverseBytes(ethers.toBeHex(signals.challenge, 20))),
+            packZKProofBls(proof.inputs, proof.a, proof.b, proof.c),
+            packV3ValidatorParams(query),
+            metadataFor(circuitId),
+          );
+        return { ...contracts, signals, proof: { inputs, a: pi_a, b: pi_b, c: pi_c }, submit };
+      }
+
+      it("accepts a genuine proof", async () => {
+        const { proof, submit } = await setup();
+
+        expect(responseFields(await submit(proof))).to.deep.equal({
+          userID: 24703871179451681369520814116923574420869251440724309374411954427643105793n,
+          linkID: 0n,
+          nullifier: 0n,
+          timestamp: 1642074362n,
+          issuerID: 23163607736452396180113035407278858074972442588091614327168883914134524417n,
+          isEmbeddedAuthVerified: 1n,
+        });
+      });
+
+      // The validator does not check requestID, so only the proof check can catch this.
+      it("rejects a genuine proof with a changed public signal", async () => {
+        const { validator, signals, proof, submit } = await setup();
+        const inputs = [...proof.inputs];
+        inputs[SIGNALS.indexOf("requestID")] = (signals.requestID + 1n).toString();
+
+        await expect(submit({ ...proof, inputs })).to.be.revertedWithCustomError(
+          validator,
+          "ProofIsNotValid",
+        );
+      });
+
+      it("rejects a proof with one point replaced by another", async () => {
+        const { validator, proof, submit } = await setup();
+
+        await expect(submit({ ...proof, a: proof.c })).to.be.revertedWithCustomError(
+          validator,
+          "ProofIsNotValid",
+        );
+      });
+
+      it("rejects a proof of the other V4 circuit", async () => {
+        const { validator, submit } = await setup();
+        const { inputs, pi_a, pi_b, pi_c } = prepareInputsBls(otherJson);
+
+        await expect(submit({ inputs, a: pi_a, b: pi_b, c: pi_c })).to.be.revertedWithCustomError(
+          validator,
+          "ProofIsNotValid",
+        );
+      });
+
+      it("rejects a wrong number of public signals", async () => {
+        const { proof, submit } = await setup();
+        const verifier = await ethers.getContractFactory(wrapper);
+
+        await expect(submit({ ...proof, inputs: proof.inputs.slice(0, 13) }))
+          .to.be.revertedWithCustomError(verifier, "ExpectedArrayLength")
+          .withArgs(14n, 13n);
+      });
+    });
+  }
 });
