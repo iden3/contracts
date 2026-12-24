@@ -1,5 +1,6 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
-import { SmtLibModule } from "./libraries";
+import { SmtLibModule, smtLibModules } from "./libraries";
+import { mapCurves } from "../curves";
 import { AuthV2ValidatorImplementationModule } from "./authV2Validator";
 import StateModule from "./state";
 import {
@@ -73,21 +74,26 @@ export const AuthValidatorStubModule = buildModule("AuthValidatorStubModule", (m
   return { authValidatorStub };
 });
 
-export const SmtLibTestWrapperModule = buildModule("SmtLibTestWrapperModule", (m) => {
-  const smtLib = m.useModule(SmtLibModule).smtLib;
+export const smtLibTestWrapperModules = mapCurves(({ curve, infix }) =>
+  buildModule(`SmtLibTestWrapper${infix}Module`, (m) => {
+    const smtLib = m.useModule(smtLibModules[curve]).smtLib;
 
-  const maxDepth = m.getParameter("maxDepth");
-  if (!maxDepth) {
-    throw new Error(`Failed to get maxDepth`);
-  }
+    const maxDepth = m.getParameter("maxDepth");
+    if (!maxDepth) {
+      throw new Error(`Failed to get maxDepth`);
+    }
 
-  const smtLibTestWrapper = m.contract("SmtLibTestWrapper", [maxDepth], {
-    libraries: {
-      SmtLib: smtLib,
-    },
-  });
-  return { smtLibTestWrapper };
-});
+    const smtLibTestWrapper = m.contract("SmtLibTestWrapper", [maxDepth], {
+      libraries: {
+        SmtLib: smtLib,
+      },
+    });
+    return { smtLibTestWrapper };
+  }),
+);
+
+export const { bn128: SmtLibTestWrapperModule, bls12381: SmtLibTestWrapperBlsModule } =
+  smtLibTestWrapperModules;
 
 export const BinarySearchTestWrapperModule = buildModule("BinarySearchTestWrapperModule", (m) => {
   const smtLib = m.useModule(SmtLibModule).smtLib;
