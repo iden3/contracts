@@ -4,7 +4,7 @@ import {
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
 } from "../../helpers/constants";
-import { Groth16VerifierStateTransitionModule } from "./groth16verifiers";
+import { stateTransitionVerifierModules } from "./groth16verifiers";
 import { CurveSpec, mapCurves } from "./curves";
 import {
   contractsAtModules,
@@ -32,7 +32,8 @@ export const CrossChainProofValidatorModule = buildModule("CrossChainProofValida
   return { crossChainProofValidator };
 });
 
-function buildStateModules({ curve, infix, stateProxy, hasStateTransitionVerifier }: CurveSpec) {
+function buildStateModules(spec: CurveSpec) {
+  const { curve, infix, stateProxy, stateTransitionVerifierSetter } = spec;
   const contractsAt = contractsAtModules[curve];
 
   const proxyFirstImplementationModule = buildModule(
@@ -67,14 +68,14 @@ function buildStateModules({ curve, infix, stateProxy, hasStateTransitionVerifie
 
   const finalImplementationModule = buildModule(`State${infix}FinalImplementationModule`, (m) => {
     const poseidon1 = m.useModule(contractsAt.poseidon1).contract;
-    const groth16Verifier = hasStateTransitionVerifier
-      ? m.useModule(Groth16VerifierStateTransitionModule).groth16VerifierStateTransition
-      : m.useModule(contractsAt.stateTransitionVerifier).contract;
+    const groth16Verifier = m.useModule(
+      stateTransitionVerifierModules[curve],
+    ).groth16VerifierStateTransition;
     const { stateLib } = m.useModule(StateLibModule);
     const smtLib = m.useModule(contractsAt.smtLib).contract;
     const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
 
-    const newImplementation = m.contract(contractsInfo.STATE.name, [], {
+    const newImplementation = m.contract(stateProxy.name, [], {
       libraries: {
         StateLib: stateLib,
         SmtLib: smtLib,
@@ -127,9 +128,18 @@ function buildStateModules({ curve, infix, stateProxy, hasStateTransitionVerifie
         crossChainProofValidator,
       ]);
 
-      m.call(proxyAdmin, "upgradeAndCall", [proxy, newImplementation, initializeData], {
-        from: proxyAdminOwner,
-      });
+      const upgrade = m.call(
+        proxyAdmin,
+        "upgradeAndCall",
+        [proxy, newImplementation, initializeData],
+        { from: proxyAdminOwner },
+      );
+      if (stateTransitionVerifierSetter) {
+        m.call(proxy, stateTransitionVerifierSetter, [groth16Verifier], {
+          from: proxyAdminOwner,
+          after: [upgrade],
+        });
+      }
 
       return {
         proxy,
@@ -152,7 +162,7 @@ function buildStateModules({ curve, infix, stateProxy, hasStateTransitionVerifie
       proxy,
     } = m.useModule(proxyFinalImplementationModule);
 
-    const state = m.contractAt(contractsInfo.STATE.name, proxy);
+    const state = m.contractAt(stateProxy.name, proxy);
 
     return {
       state,

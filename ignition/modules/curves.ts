@@ -9,9 +9,11 @@ export interface CurveSpec {
   curve: PoseidonCurve;
   // Part of module ids and Poseidon element names. Empty for bn128, whose ids are recorded on chain.
   infix: string;
-  stateProxy: { create2Calldata: string };
-  // State.transitState takes a BN254-shaped proof, so other curves have no verifier to deploy.
-  hasStateTransitionVerifier: boolean;
+  // name is the State contract deployed behind the proxy.
+  stateProxy: { name: string; create2Calldata: string };
+  stateTransitionVerifier: { name: string };
+  // State function that stores the verifier, when its transitState does not use initialize's.
+  stateTransitionVerifierSetter?: string;
 }
 
 export const CURVES: Record<PoseidonCurve, CurveSpec> = {
@@ -19,13 +21,14 @@ export const CURVES: Record<PoseidonCurve, CurveSpec> = {
     curve: "bn128",
     infix: "",
     stateProxy: contractsInfo.STATE,
-    hasStateTransitionVerifier: true,
+    stateTransitionVerifier: contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION,
   },
   bls12381: {
     curve: "bls12381",
     infix: "Bls",
     stateProxy: contractsInfo.STATE_BLS,
-    hasStateTransitionVerifier: false,
+    stateTransitionVerifier: contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION_V4,
+    stateTransitionVerifierSetter: "setVerifierBls",
   },
 };
 
@@ -52,6 +55,15 @@ export function buildPoseidonElementModules({ curve, infix }: CurveSpec) {
     poseidon5: build(5),
     poseidon6: build(6),
   };
+}
+
+export function buildStateTransitionVerifierModule({
+  stateTransitionVerifier: { name },
+}: CurveSpec) {
+  return buildModule(`${name}Module`, (m) => {
+    const groth16VerifierStateTransition = m.contract(name);
+    return { groth16VerifierStateTransition };
+  });
 }
 
 // The library keys are the names SmtLib's bytecode links against, the same for every curve.

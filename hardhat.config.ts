@@ -126,6 +126,15 @@ export default defineConfig({
           },
         },
       },
+      "contracts/state/StateBls.sol": {
+        version: "0.8.27",
+        settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
       "contracts/lib/VerifierLib.sol": {
         version: "0.8.27",
         settings: {

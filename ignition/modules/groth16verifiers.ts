@@ -1,15 +1,13 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { contractsInfo } from "../../helpers/constants";
+import { buildStateTransitionVerifierModule, mapCurves } from "./curves";
 
-export const Groth16VerifierStateTransitionModule = buildModule(
-  "Groth16VerifierStateTransitionModule",
-  (m) => {
-    const groth16VerifierStateTransition = m.contract(
-      contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION.name,
-    );
-    return { groth16VerifierStateTransition };
-  },
-);
+export const stateTransitionVerifierModules = mapCurves(buildStateTransitionVerifierModule);
+
+export const {
+  bn128: Groth16VerifierStateTransitionModule,
+  bls12381: Groth16VerifierStateTransitionV4Module,
+} = stateTransitionVerifierModules;
 
 export const Groth16VerifierMTPModule = buildModule("Groth16VerifierMTPModule", (m) => {
   const groth16VerifierMTP = m.contract(contractsInfo.GROTH16_VERIFIER_MTP.name);

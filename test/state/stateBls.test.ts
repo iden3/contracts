@@ -1,10 +1,11 @@
 import { expect } from "chai";
-import { network } from "hardhat";
+import hre, { network } from "hardhat";
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { buildPoseidonOpt } from "circomlibjs";
 import { chainIdInfoMap, SMT_MAX_DEPTH } from "../../helpers/constants";
 import { getChainId } from "../../helpers/helperUtils";
-import { publishStateWithStubProof } from "../utils/state-utils";
+import { prepareInputsBls } from "../utils/state-utils";
+import authV4Json from "../integration-tests/data/user_genesis_authV4.json";
 import StateModule, {
   StateBlsModule,
 } from "../../ignition/modules/deployEverythingBasicStrategy/state";
@@ -24,8 +25,19 @@ import Create2AddressAnchorModule from "../../ignition/modules/create2AddressAnc
 const { ethers, networkHelpers, ignition } = await network.connect();
 
 const ID_TYPE = "0x0112";
-// Has no code, so State.transitState reverts: there is no verifier for BLS12-381 state transitions.
-const NO_VERIFIER = "0x000000000000000000000000000000000000dEaD";
+
+// An identity that is not Ethereum-based, the kind that transits with a ZK proof.
+const ZK_ID = 27421469027114773745011513799725419039783723398312596785118397457757012226n;
+const ZK_ID_TYPE = "0x0281";
+
+const TRANSIT_BLS = "transitState(uint256,uint256,uint256,bool,uint256[4],uint256[8],uint256[4])";
+const TRANSIT_BN254 =
+  "transitState(uint256,uint256,uint256,bool,uint256[2],uint256[2][2],uint256[2])";
+const INVALID_PROOF = "Zero-knowledge proof of state transition is not valid";
+
+// Distinct words, so a verifier that gets them reordered sees a different proof.
+const words = (from: number, length: number) => Array.from({ length }, (_, i) => BigInt(from + i));
+const PROOF = { a: words(1, 4), b: words(5, 8), c: words(13, 4) };
 
 const BothStatesModule = buildModule("BothStatesModule", (m) => {
   const bn128 = m.useModule(StateModule);
@@ -35,6 +47,7 @@ const BothStatesModule = buildModule("BothStatesModule", (m) => {
     stateLib: bn128.stateLib,
     stateBls: bls.state,
     stateLibBls: bls.stateLib,
+    verifierBls: bls.groth16Verifier,
   };
 });
 
@@ -62,7 +75,12 @@ async function gistRootCalculator(curve: PoseidonCurve) {
     );
 }
 
-describe("State relinked to BLS12-381 Poseidon", () => {
+async function expectStateTransitionV4(address: any) {
+  const { deployedBytecode } = await hre.artifacts.readArtifact("Groth16VerifierStateTransitionV4");
+  expect(await ethers.provider.getCode(address)).to.equal(deployedBytecode);
+}
+
+describe("StateBls", () => {
   let gistRoot: Record<PoseidonCurve, Awaited<ReturnType<typeof gistRootCalculator>>>;
 
   before(async () => {
@@ -99,7 +117,6 @@ describe("State relinked to BLS12-381 Poseidon", () => {
           CrossChainProofValidatorModule: { oracleSigningAddress: oracleSigningAddress! },
           StateProxyModule: { defaultIdType: ID_TYPE },
           StateBlsProxyModule: { defaultIdType: ID_TYPE },
-          StateBlsTransitionVerifierAtModule: { contractAddress: NO_VERIFIER },
         },
       });
       const [first, second] = await identities(2);
@@ -147,21 +164,11 @@ describe("State relinked to BLS12-381 Poseidon", () => {
       expect(proof.root).to.equal(rootBls);
     });
 
-    it("rejects ZK state transitions when the BLS State has no verifier", async () => {
-      const { stateBls } = await networkHelpers.loadFixture(deployBothStatesFixture);
-      // A non Ethereum-based identity, the kind that transits with a ZK proof.
-      const id = 27421469027114773745011513799725419039783723398312596785118397457757012226n;
-      await stateBls.setSupportedIdType("0x0100", true);
+    it("is wired to the BLS12-381 state transition verifier", async () => {
+      const { stateBls, verifierBls } = await networkHelpers.loadFixture(deployBothStatesFixture);
 
-      await expect(
-        publishStateWithStubProof(ethers, stateBls, {
-          id,
-          oldState: 1n,
-          newState: 2n,
-          isOldStateGenesis: true,
-        }),
-      ).to.be.revert(ethers);
-      expect(await stateBls.idExists(id)).to.equal(false);
+      expect(await stateBls.getVerifierBls()).to.equal(verifierBls.target);
+      await expectStateTransitionV4(verifierBls.target);
     });
   });
 
@@ -187,9 +194,9 @@ describe("State relinked to BLS12-381 Poseidon", () => {
         CrossChainProofValidatorModule: { oracleSigningAddress },
         PoseidonBls1AtModule: { contractAddress: poseidon1 },
         SmtLibBlsAtModule: { contractAddress: smtLib.target },
-        StateBlsTransitionVerifierAtModule: { contractAddress: NO_VERIFIER },
       };
       const first = await ignition.deploy(StateBlsProxyModule, { parameters });
+      const verifierBls = first.groth16Verifier.target as string;
 
       Object.assign(parameters, {
         StateBlsAtModule: {
@@ -197,6 +204,7 @@ describe("State relinked to BLS12-381 Poseidon", () => {
           proxyAdminAddress: first.proxyAdmin.target,
         },
         StateBlsNewImplementationAtModule: { contractAddress: first.newImplementation.target },
+        Groth16VerifierStateTransitionV4AtModule: { contractAddress: verifierBls },
         CrossChainProofValidatorAtModule: {
           contractAddress: first.crossChainProofValidator.target,
         },
@@ -206,7 +214,7 @@ describe("State relinked to BLS12-381 Poseidon", () => {
       const { state } = await ignition.deploy(StateBlsUpgradeModule, { parameters });
 
       const [identity] = await identities(1);
-      return { state, identity };
+      return { state, identity, verifierBls };
     }
 
     it("upgrades the proxy to a State with a BLS12-381 GIST", async () => {
@@ -216,5 +224,152 @@ describe("State relinked to BLS12-381 Poseidon", () => {
 
       expect(await state.getGISTRoot()).to.equal(gistRoot.bls12381([identity]));
     });
+
+    it("sets the BLS12-381 verifier after the upgrade", async () => {
+      const { state, verifierBls } = await networkHelpers.loadFixture(deployStateBlsAtFixture);
+
+      expect(await state.getVerifierBls()).to.equal(verifierBls);
+      await expectStateTransitionV4(verifierBls);
+    });
+  });
+
+  describe("ZK state transition", () => {
+    async function deployStateBlsFixture() {
+      const oracleSigningAddress = chainIdInfoMap.get(await getChainId())?.oracleSigningAddress;
+      const { state, groth16Verifier } = await ignition.deploy(StateBlsModule, {
+        parameters: {
+          CrossChainProofValidatorModule: { oracleSigningAddress: oracleSigningAddress! },
+          StateBlsProxyModule: { defaultIdType: ID_TYPE },
+        },
+      });
+      await state.setSupportedIdType(ZK_ID_TYPE, true);
+      return { state, verifierV4: groth16Verifier };
+    }
+
+    async function deployWithStubVerifierFixture() {
+      const { state } = await networkHelpers.loadFixture(deployStateBlsFixture);
+      const stub = await ethers.deployContract("Groth16VerifierBlsStub");
+      await state.setVerifierBls(stub.target);
+      return { state, stub };
+    }
+
+    function transitBls(
+      state: any,
+      [id, oldState, newState, isOldStateGenesis]: [bigint, bigint, bigint, boolean],
+      proof: { a: any; b: any; c: any } = PROOF,
+    ) {
+      const { a, b, c } = proof;
+      return state[TRANSIT_BLS](id, oldState, newState, isOldStateGenesis, a, b, c);
+    }
+
+    async function expectNothingRecorded(state: any, id = ZK_ID) {
+      expect(await state.idExists(id)).to.equal(false);
+      expect(await state.getGISTRoot()).to.equal(0n);
+    }
+
+    it("records each new state in the state history and the GIST", async () => {
+      const { state } = await networkHelpers.loadFixture(deployWithStubVerifierFixture);
+
+      await transitBls(state, [ZK_ID, 11n, 22n, true]);
+      await transitBls(state, [ZK_ID, 22n, 33n, false]);
+
+      const history = await state.getStateInfoHistoryById(ZK_ID, 0, 3);
+      expect(history.map((info: any) => info.state)).to.deep.equal([11n, 22n, 33n]);
+      expect(await state.getStateInfoHistoryLengthById(ZK_ID)).to.equal(3n);
+      const proof = await state.getGISTProof(ZK_ID);
+      expect(proof.existence).to.equal(true);
+      expect(proof.value).to.equal(33n);
+      expect(proof.root).to.equal(await state.getGISTRoot());
+      expect(proof.root).to.equal(gistRoot.bls12381([{ id: ZK_ID, state: 33n }]));
+    });
+
+    it("gives the verifier the proof and [id, oldState, newState, isOldStateGenesis]", async () => {
+      const { state, stub } = await networkHelpers.loadFixture(deployWithStubVerifierFixture);
+      const { a, b, c } = PROOF;
+
+      await stub.stub_expectCall(a, b, c, [ZK_ID, 11n, 22n, 1n]);
+      await transitBls(state, [ZK_ID, 11n, 22n, true]);
+      await stub.stub_expectCall(a, b, c, [ZK_ID, 22n, 33n, 0n]);
+      await transitBls(state, [ZK_ID, 22n, 33n, false]);
+
+      expect(await state.stateExists(ZK_ID, 33n)).to.equal(true);
+    });
+
+    it("records nothing when the verifier rejects the proof", async () => {
+      const { state, stub } = await networkHelpers.loadFixture(deployWithStubVerifierFixture);
+      await stub.stub_setVerifyResult(false);
+
+      await expect(transitBls(state, [ZK_ID, 11n, 22n, true])).to.be.revertedWith(INVALID_PROOF);
+      await expectNothingRecorded(state);
+    });
+
+    it("rejects the BN254 transitState even with a verifier that accepts anything", async () => {
+      const { state } = await networkHelpers.loadFixture(deployWithStubVerifierFixture);
+      const bn254Stub = await ethers.deployContract("Groth16VerifierStub");
+      await state.setVerifier(bn254Stub.target);
+      const pair = [0n, 0n];
+
+      await expect(
+        state[TRANSIT_BN254](ZK_ID, 11n, 22n, true, pair, [pair, pair], pair),
+      ).to.be.revertedWith("BN254 state transition is not supported");
+      await expectNothingRecorded(state);
+    });
+
+    it("rejects Ethereum-based identities", async () => {
+      const { state } = await networkHelpers.loadFixture(deployWithStubVerifierFixture);
+      const [{ id }] = await identities(1);
+
+      await expect(transitBls(state, [id, 11n, 22n, true])).to.be.revertedWith(
+        "ZK state transition is not allowed for Ethereum-based identities",
+      );
+      await expectNothingRecorded(state, id);
+    });
+
+    it("rejects identities with an unsupported id type", async () => {
+      const { state } = await networkHelpers.loadFixture(deployWithStubVerifierFixture);
+      await state.setSupportedIdType(ZK_ID_TYPE, false);
+
+      await expect(transitBls(state, [ZK_ID, 11n, 22n, true])).to.be.revertedWith(
+        "id type is not supported",
+      );
+    });
+
+    it("rejects transitions while the BLS verifier is unset", async () => {
+      const { state } = await networkHelpers.loadFixture(deployStateBlsFixture);
+      await state.setVerifierBls(ethers.ZeroAddress);
+
+      await expect(transitBls(state, [ZK_ID, 11n, 22n, true])).to.be.revertedWith(
+        "BLS verifier is not set",
+      );
+    });
+
+    it("lets only the owner set the BLS verifier", async () => {
+      const { state, verifierV4 } = await networkHelpers.loadFixture(deployStateBlsFixture);
+      const [, stranger] = await ethers.getSigners();
+
+      await expect(state.connect(stranger).setVerifierBls(stranger.address))
+        .to.be.revertedWithCustomError(state, "OwnableUnauthorizedAccount")
+        .withArgs(stranger.address);
+      expect(await state.getVerifierBls()).to.equal(verifierV4.target);
+    });
+
+    // There is no BLS12-381 state transition proof to test acceptance with. The AuthV4 proof has
+    // valid curve points for another circuit, so it reaches the pairing check and fails there.
+    const { pi_a, pi_b, pi_c } = prepareInputsBls(authV4Json);
+    for (const [name, proof] of [
+      ["a proof of another circuit", { a: pi_a, b: pi_b, c: pi_c }],
+      ["words that are not curve points", PROOF],
+    ] as const) {
+      it(`Groth16VerifierStateTransitionV4 rejects ${name}`, async () => {
+        const { state, verifierV4 } = await networkHelpers.loadFixture(deployStateBlsFixture);
+        const { a, b, c } = proof;
+
+        expect(await verifierV4.verifyProof(a, b, c, [ZK_ID, 11n, 22n, 1n])).to.equal(false);
+        await expect(transitBls(state, [ZK_ID, 11n, 22n, true], proof)).to.be.revertedWith(
+          INVALID_PROOF,
+        );
+        await expectNothingRecorded(state);
+      });
+    }
   });
 });

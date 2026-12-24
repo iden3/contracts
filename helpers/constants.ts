@@ -201,7 +201,7 @@ export const contractsInfo = Object.freeze({
     },
   },
   STATE_BLS: {
-    name: "State",
+    name: "StateBls",
     version: "2.6.3",
     unifiedAddress: "0x38652BA24c138061F21950Cb742C3B575236bD73",
     create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.StateBls")),
@@ -520,6 +520,17 @@ export const contractsInfo = Object.freeze({
     verificationOpts: {
       contract:
         "contracts/lib/groth16-verifiers/Groth16VerifierStateTransition.sol:Groth16VerifierStateTransition",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_STATE_TRANSITION_V4: {
+    name: "Groth16VerifierStateTransitionV4",
+    unifiedAddress: "",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierStateTransitionV4.sol:Groth16VerifierStateTransitionV4",
       constructorArgsImplementation: [],
       libraries: {},
     },
