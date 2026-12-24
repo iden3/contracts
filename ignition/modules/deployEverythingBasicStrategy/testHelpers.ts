@@ -3,6 +3,7 @@ import { SmtLibModule } from "./libraries";
 import { AuthV2ValidatorImplementationModule } from "./authV2Validator";
 import StateModule from "./state";
 import {
+  CIRCUIT_ID_V4,
   contractsInfo,
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
@@ -14,6 +15,8 @@ import { CircuitId } from "@0xpolygonid/js-sdk";
 import { AuthV3_8_32ValidatorImplementationModule } from "./authV3_8_32Validator";
 import { AuthV4ValidatorImplementationModule } from "./authV4Validator";
 import { AuthV4_8_32ValidatorImplementationModule } from "./authV4_8_32Validator";
+import { CredentialAtomicQueryV4ValidatorImplementationModule } from "./credentialAtomicQueryV4Validator";
+import { StateBlsModule } from "./state";
 
 export const Groth16VerifierStubModule = buildModule("Groth16VerifierStubModule", (m) => {
   const groth16VerifierStub = m.contract("Groth16VerifierStub");
@@ -769,6 +772,62 @@ export const ValidatorWhitelistTestWrapperModule = buildModule(
       crossChainProofValidator,
       stateLib,
       smtLib,
+    };
+  },
+);
+
+// One stub per circuit id, so a test can tell which verifier a proof was sent to.
+const CredentialAtomicQueryV4ValidatorProxyWithGroth16VerifierStubModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorProxyWithGroth16VerifierStubModule",
+  (m) => {
+    const { implementation } = m.useModule(CredentialAtomicQueryV4ValidatorImplementationModule);
+    const verifierStub = m.contract("Groth16VerifierBlsValidatorStub", [], {
+      id: "VerifierStub",
+    });
+    const verifierStub_16_16_64_16_32 = m.contract("Groth16VerifierBlsValidatorStub", [], {
+      id: "VerifierStub_16_16_64_16_32",
+    });
+    const state = m.useModule(StateBlsModule).state;
+
+    const proxyAdminOwner = m.getAccount(0);
+    const contractOwner = m.getAccount(0);
+
+    const initializeData = m.encodeFunctionCall(implementation, "initialize", [
+      state,
+      [verifierStub, verifierStub_16_16_64_16_32],
+      [CIRCUIT_ID_V4.AtomicQueryV4OnChain, CIRCUIT_ID_V4.AtomicQueryV4OnChain_16_16_64_16_32],
+      contractOwner,
+    ]);
+
+    const proxy = m.contract(
+      "TransparentUpgradeableProxy",
+      {
+        abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
+        contractName: "TransparentUpgradeableProxy",
+        bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
+        sourceName: "",
+        linkReferences: {},
+      },
+      [implementation, proxyAdminOwner, initializeData],
+    );
+
+    return { proxy, state, implementation, verifierStub, verifierStub_16_16_64_16_32 };
+  },
+);
+
+export const CredentialAtomicQueryV4ValidatorWithGroth16VerifierStubModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorWithGroth16VerifierStubModule",
+  (m) => {
+    const { proxy, state, implementation, verifierStub, verifierStub_16_16_64_16_32 } = m.useModule(
+      CredentialAtomicQueryV4ValidatorProxyWithGroth16VerifierStubModule,
+    );
+    const credentialAtomicQueryV4Validator = m.contractAt(contractsInfo.VALIDATOR_V4.name, proxy);
+    return {
+      credentialAtomicQueryV4Validator,
+      state,
+      implementation,
+      verifierStub,
+      verifierStub_16_16_64_16_32,
     };
   },
 );

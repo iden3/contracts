@@ -39,6 +39,24 @@ export const Groth16VerifierV3Stable_16_16_64_16_32Module = buildModule(
   },
 );
 
+export const Groth16VerifierCredentialAtomicQueryV4OnChainModule = buildModule(
+  "Groth16VerifierCredentialAtomicQueryV4OnChainModule",
+  (m) => {
+    const groth16VerifierV4 = m.contract(contractsInfo.GROTH16_VERIFIER_V4.name);
+    return { groth16VerifierV4 };
+  },
+);
+
+export const Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Module = buildModule(
+  "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Module",
+  (m) => {
+    const groth16VerifierV4_16_16_64_16_32 = m.contract(
+      contractsInfo.GROTH16_VERIFIER_V4_16_16_64_16_32.name,
+    );
+    return { groth16VerifierV4_16_16_64_16_32 };
+  },
+);
+
 export const Groth16VerifierLinkedMultiQuery10Module = buildModule(
   "Groth16VerifierLinkedMultiQuery10Module",
   (m) => {
