@@ -11,7 +11,7 @@ import {
 } from "./groth16verifiers";
 import { StateBlsModule } from "./state";
 
-const CredentialAtomicQueryV4ValidatorImplementationModule = buildModule(
+export const CredentialAtomicQueryV4ValidatorImplementationModule = buildModule(
   "CredentialAtomicQueryV4ValidatorImplementationModule",
   (m) => {
     const implementation = m.contract(contractsInfo.VALIDATOR_V4.name);
