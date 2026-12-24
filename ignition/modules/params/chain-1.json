@@ -48,6 +48,15 @@
   "MCPaymentProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
+  "AuthV4ValidatorProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
+  "AuthV4_8_32ValidatorProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
+  "CredentialAtomicQueryV4ValidatorProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
   "StateProxyFinalImplementationModule": {
     "defaultIdType": "0x0121"
   },
