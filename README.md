@@ -154,6 +154,44 @@ Run the deployment scripts for all the system:
    npx hardhat run scripts/maintenance/addValidatorsToUniversalVerifier.ts --network <your-network>
    ```
 
+### Deploy the BLS12-381 stack
+
+`StateBls` and the V4 validators are a parallel stack to the BN254 one above, not a replacement.
+`StateBls` keeps its own GIST built with BLS12-381 Poseidon, and the V4 validators read it.
+Deploy them only on chains that have the EIP-2537 precompiles, which the BLS12-381 Groth16
+verifiers call. Steps 1 to 3 of the previous section are the prerequisite: the create2 address
+anchor must exist, and the BN254 stack is independent of this one.
+
+1. Deploy the BLS12-381 Poseidon libraries and SmtLib
+   ```shell
+   npx hardhat run scripts/deploy/deployLibrariesBls.ts --network <your-network>
+   ```
+2. Deploy the StateBls contract
+   ```shell
+   npx hardhat run scripts/deploy/deployStateBls.ts --network <your-network>
+   ```
+3. Deploy the V4 validators contracts
+   ```shell
+   npx hardhat run scripts/deploy/deployValidatorsBls.ts --network <your-network>
+   ```
+
+Run them in that order. Each one writes the addresses it deploys back into
+`ignition/modules/params/chain-<chainId>.json`, and the next one reads them. There are
+`deploy:libraries:bls:<network>`, `deploy:state:bls:<network>` and
+`deploy:validators:bls:<network>` npm scripts for the supported networks.
+
+Three things to check before deploying to a real network:
+
+- The `proxyAdminOwner` values in the chain params file must be the account you sign with, or the
+  final implementation modules revert with `OwnableUnauthorizedAccount`.
+- The oracle must sign cross-chain proofs for `StateBls` under its own EIP-712 domain,
+  `StateInfoBls`, set in `ignition/modules/curves.ts`. Until it does, `StateBls` rejects every
+  cross-chain proof. The oracle also has to read the right State for a given identity, because
+  both States on a chain share a `defaultIdType`.
+- On a chain whose Ignition journal already records `StateLibModule#StateLib`, `StateBls` links
+  that recorded deployment. Ignition reuses it without comparing bytecode, so confirm it matches
+  the current `StateLib` before relying on it.
+
 ## Run tests
 
 ```shell
