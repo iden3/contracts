@@ -29,10 +29,12 @@ const PINNED: Partial<
   },
 };
 
+// A curve without a pin still runs every case, and fails the separator case until it has one.
+const signingDomain = ({ curve, crossChainProofDomain }: CurveSpec) =>
+  PINNED[curve]?.domain ?? crossChainProofDomain;
+
 for (const spec of Object.values(CURVES)) {
-  const pinned = PINNED[spec.curve];
-  // A curve without a pin still runs every case, and fails the separator case until it has one.
-  const domain = pinned?.domain ?? spec.crossChainProofDomain;
+  const domain = signingDomain(spec);
 
   const signGlobalState = (
     message: GlobalStateMessage,
@@ -86,7 +88,66 @@ for (const spec of Object.values(CURVES)) {
     });
 
     it(`keeps the ${spec.curve} domain separator`, async function () {
-      expect(await crossChainProofValidator.DOMAIN_SEPARATOR()).to.equal(pinned?.separator);
+      expect(await crossChainProofValidator.DOMAIN_SEPARATOR()).to.equal(
+        PINNED[spec.curve]?.separator,
+      );
+    });
+
+    it("rejects signatures made for every other curve's domain", async function () {
+      const otherCurves = Object.values(CURVES).filter((other) => other.curve !== spec.curve);
+      expect(otherCurves).to.not.be.empty;
+      const timestamp = BigInt(Math.floor(Date.now() / 1000));
+      const gsm: GlobalStateMessage = {
+        timestamp,
+        idType: "0x01A1",
+        root: 123n,
+        replacedAtTimestamp: 0n,
+      };
+      const ism: IdentityStateMessage = {
+        timestamp,
+        id: 25061242388220042378440625585145526395156084635704446088069097186261377537n,
+        state: 456n,
+        replacedAtTimestamp: 0n,
+      };
+
+      // The same messages are accepted under this curve's domain, so only the domain is at fault.
+      const gsu = await signGlobalState(gsm, signer);
+      const isu = await signIdentityState(ism, signer);
+      expect((await crossChainProofValidator.processGlobalStateProof(gsu)).root).to.equal(gsm.root);
+      expect((await crossChainProofValidator.processIdentityStateProof(isu)).state).to.equal(
+        ism.state,
+      );
+
+      for (const other of otherCurves) {
+        const otherDomain = signingDomain(other);
+        const otherGsu = await packGlobalStateUpdateWithSignature(
+          gsm,
+          signer,
+          false,
+          false,
+          otherDomain,
+        );
+        const otherIsu = await packIdentityStateUpdateWithSignature(
+          ism,
+          signer,
+          false,
+          false,
+          otherDomain,
+        );
+
+        await expect(
+          crossChainProofValidator.processGlobalStateProof(otherGsu),
+        ).to.be.revertedWithCustomError(
+          crossChainProofValidator,
+          "GlobalStateProofSigningAddressInvalid",
+        );
+        await expect(
+          crossChainProofValidator.processIdentityStateProof(otherIsu),
+        ).to.be.revertedWithCustomError(
+          crossChainProofValidator,
+          "IdentityStateProofSigningAddressInvalid",
+        );
+      }
     });
 
     it("Should process the messages without replacedAtTimestamp", async function () {
