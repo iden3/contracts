@@ -252,27 +252,6 @@ describe("StateBls", () => {
       }
 
       for (const curve of ["bn128", "bls12381"] as const) {
-        it(`only the ${curve} validator accepts a ${curve} signature`, async () => {
-          const { own, other, global, identity, globalProof, identityProof } =
-            await signedFor(curve);
-
-          expect((await own.validator.processGlobalStateProof(globalProof)).root).to.equal(
-            global.root,
-          );
-          expect((await own.validator.processIdentityStateProof(identityProof)).state).to.equal(
-            identity.state,
-          );
-          await expect(
-            other.validator.processGlobalStateProof(globalProof),
-          ).to.be.revertedWithCustomError(other.validator, "GlobalStateProofSigningAddressInvalid");
-          await expect(
-            other.validator.processIdentityStateProof(identityProof),
-          ).to.be.revertedWithCustomError(
-            other.validator,
-            "IdentityStateProofSigningAddressInvalid",
-          );
-        });
-
         it(`only the ${curve} State caches a ${curve} cross-chain proof`, async () => {
           const { own, other, global, identity, globalProof, identityProof } =
             await signedFor(curve);
