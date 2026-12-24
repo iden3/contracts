@@ -1,5 +1,9 @@
 import { expect } from "chai";
-import { prepareInputsBls, publishEthIdentityState } from "../../utils/state-utils";
+import {
+  getAuthValidatorStateAddress,
+  prepareInputsBls,
+  publishEthIdentityState,
+} from "../../utils/state-utils";
 import { packZKProofBls } from "../../utils/packData";
 import { chainIdInfoMap, contractsInfo } from "../../../helpers/constants";
 import { network } from "hardhat";
@@ -7,6 +11,9 @@ import { getChainId } from "../../../helpers/helperUtils";
 import { AuthV4ValidatorWithGroth16VerifierStubModule } from "../../../ignition/modules/deployEverythingBasicStrategy/testHelpers";
 
 const { ethers, networkHelpers, ignition } = await network.connect();
+
+// ERC-7201 location of AuthV4ValidatorStorage.
+const STORAGE_LOCATION = "0xbbbb14a899aa203105f55121175906abd33d5dd61194b01c2ed850f85a168600";
 
 const testCases: any[] = [
   {
@@ -22,6 +29,31 @@ const testCases: any[] = [
     errorMessage: "GIST root entry not found",
   },
 ];
+
+// The stub verifier accepts any proof, so only the public signals matter.
+function stubProof(userID: bigint, gistRoot: bigint | string, challenge?: string) {
+  const proof = {
+    pub_signals: [
+      userID,
+      challenge || "0x0000000000000000000000000000000000000000000000000000000000000001",
+      gistRoot,
+    ],
+    proof: {
+      pi_a: ["0", "0", "0"],
+      pi_b: [
+        ["0", "0"],
+        ["0", "0"],
+        ["0", "0"],
+      ],
+      pi_c: ["0", "0", "0"],
+      protocol: "groth16",
+      curve: "bls12381",
+    },
+  };
+
+  const { inputs, pi_a, pi_b, pi_c } = prepareInputsBls(proof);
+  return packZKProofBls(inputs, pi_a, pi_b, pi_c);
+}
 
 describe("Auth V4 Validator", function () {
   let state: any, authV4validator;
@@ -64,30 +96,8 @@ describe("Auth V4 Validator", function () {
     it(test.name, async function () {
       this.timeout(50000);
 
-      const challenge =
-        test.challenge || "0x0000000000000000000000000000000000000000000000000000000000000001";
-
-      const proof = {
-        pub_signals: [test.userID, challenge, test.gistRoot || "0"],
-        proof: {
-          pi_a: ["0", "0", "0"],
-          pi_b: [
-            ["0", "0"],
-            ["0", "0"],
-            ["0", "0"],
-          ],
-          pi_c: ["0", "0", "0"],
-          protocol: "groth16",
-          curve: "bls12381",
-        },
-      };
-
-      const { inputs, pi_a, pi_b, pi_c } = prepareInputsBls(proof);
-
+      const zkProof = stubProof(test.userID, test.gistRoot || "0", test.challenge);
       const data = "0x00";
-
-      // Check verify function
-      const zkProof = packZKProofBls(inputs, pi_a, pi_b, pi_c);
 
       if (test.errorMessage) {
         await expect(authV4validator.verify(test.sender, zkProof, data)).to.be.rejectedWith(
@@ -102,6 +112,25 @@ describe("Auth V4 Validator", function () {
       }
     });
   }
+
+  it("is configured with the BLS State", async () => {
+    const address = await getAuthValidatorStateAddress(ethers, authV4validator, STORAGE_LOCATION);
+    expect(address).to.equal(await state.getAddress());
+
+    // Only StateBls has a BLS verifier, so this reverts on the BN254 State.
+    const stateBls = await ethers.getContractAt("StateBls", address);
+    expect(await stateBls.getVerifierBls()).to.not.equal(ethers.ZeroAddress);
+  });
+
+  it("accepts the current GIST root of the State", async () => {
+    const { userID, sender } = testCases[0];
+    const gistRoot = await state.getGISTRoot();
+    expect(gistRoot).to.not.equal(0n);
+
+    const result = await authV4validator.verify(sender, stubProof(userID, gistRoot), "0x00");
+
+    expect(result[0]).to.be.equal(userID);
+  });
 
   it("check version", async () => {
     const version = await authV4validator.version();

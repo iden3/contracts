@@ -148,6 +148,18 @@ export async function publishEthIdentityState(ethers: any, state: any) {
   await state.transitStateGeneric(id, 0, 1, true, 1, "0x");
 }
 
+// The auth validators expose no getter for their State, so read it from their storage struct,
+// where `state` follows a mapping and an array.
+export async function getAuthValidatorStateAddress(
+  ethers: any,
+  validator: any,
+  storageLocation: string,
+): Promise<string> {
+  const slot = BigInt(storageLocation) + 2n;
+  const word = await ethers.provider.getStorage(await validator.getAddress(), slot);
+  return ethers.getAddress(ethers.dataSlice(word, 12));
+}
+
 export function toJson(data) {
   return JSON.stringify(data, (_, v) => (typeof v === "bigint" ? `${v}n` : v)).replace(
     /"(-?\d+)n"/g,
