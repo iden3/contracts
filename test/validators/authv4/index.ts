@@ -31,10 +31,10 @@ describe("Auth V4 Validator", function () {
     const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
 
     const parameters: any = {
-      CrossChainProofValidatorModule: {
+      CrossChainProofValidatorBlsModule: {
         oracleSigningAddress: oracleSigningAddress,
       },
-      StateProxyModule: {
+      StateBlsProxyModule: {
         defaultIdType: "0x0112",
       },
     };
