@@ -137,6 +137,17 @@ export async function publishStateWithStubProof(
   };
 }
 
+// Ethereum-based identities transit without a ZK proof, so this works on a State of either curve.
+export async function publishEthIdentityState(ethers: any, state: any) {
+  const [signer] = await ethers.getSigners();
+  const genesisUtils = await ethers.deployContract("GenesisUtilsWrapper");
+  const id = await genesisUtils.calcOnchainIdFromAddress(
+    await state.getDefaultIdType(),
+    signer.address,
+  );
+  await state.transitStateGeneric(id, 0, 1, true, 1, "0x");
+}
+
 export function toJson(data) {
   return JSON.stringify(data, (_, v) => (typeof v === "bigint" ? `${v}n` : v)).replace(
     /"(-?\d+)n"/g,

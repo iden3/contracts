@@ -1,11 +1,10 @@
 import { expect } from "chai";
-import { prepareInputsBls, publishState } from "../../utils/state-utils";
+import { prepareInputsBls, publishEthIdentityState } from "../../utils/state-utils";
 import { packZKProofBls } from "../../utils/packData";
 import { chainIdInfoMap, contractsInfo } from "../../../helpers/constants";
 import { network } from "hardhat";
 import { getChainId } from "../../../helpers/helperUtils";
 import { AuthV4_8_32ValidatorWithGroth16VerifierStubModule } from "../../../ignition/modules/deployEverythingBasicStrategy/testHelpers";
-import issuerFromGenesisStateToFirstTransitionV3 from "../common-data/issuer_from_genesis_state_to_first_transition_v3.json";
 
 const { ethers, networkHelpers, ignition } = await network.connect();
 
@@ -13,13 +12,11 @@ const testCases: any[] = [
   {
     name: "Validate AuthV4_8_32",
     sender: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    stateTransitions: [issuerFromGenesisStateToFirstTransitionV3],
     userID: 23273167900576580892722615617815475823351560716009055944677723144398443009n,
   },
   {
     name: "Validation of Gist root not found",
     sender: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    stateTransitions: [issuerFromGenesisStateToFirstTransitionV3],
     userID: 23273167900576580892722615617815475823351560716009055944677723144398443009n,
     gistRoot: 2n,
     errorMessage: "GIST root entry not found",
@@ -49,6 +46,9 @@ describe("Auth V4_8_32 Validator", function () {
       },
     );
 
+    // Moves the GIST past its initial root 0, so a zero gistRoot is a replaced, unexpired root.
+    await publishEthIdentityState(ethers, stateContract);
+
     return {
       stateContract,
       validator,
@@ -63,13 +63,6 @@ describe("Auth V4_8_32 Validator", function () {
   for (const test of testCases) {
     it(test.name, async function () {
       this.timeout(50000);
-
-      for (let i = 0; i < test.stateTransitions.length; i++) {
-        if (test.stateTransitionDelayMs) {
-          await networkHelpers.time.increase(test.stateTransitionDelayMs);
-        }
-        await publishState(ethers, state, test.stateTransitions[i]);
-      }
 
       const challenge =
         test.challenge || "0x0000000000000000000000000000000000000000000000000000000000000001";
