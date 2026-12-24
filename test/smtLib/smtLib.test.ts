@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { network } from "hardhat";
 import { addLeaf, type FixedArray, genMaxBinaryNumber, type MtpProof } from "../utils/state-utils";
+import { smtReference } from "../utils/smt-reference";
 import {
   BinarySearchTestWrapperModule,
   SmtLibTestWrapperModule,
@@ -1821,6 +1822,8 @@ async function checkTestCaseMTPProof(smt: any, testCase: TestCaseMTPProof) {
   let blockNumberDifference;
   let timestampDifference;
 
+  await pinReference(testCase);
+
   for (const param of testCase.leavesToInsert) {
     if (param.error) {
       await expect(smt.add(param.i, param.v)).to.be.rejectedWith(param.error);
@@ -1888,6 +1891,24 @@ async function checkTestCaseMTPProof(smt: any, testCase: TestCaseMTPProof) {
   checkMtpProof(proof, testCase.expectedProof as MtpProof);
 }
 
+// Replays the case off chain and requires the reference to reproduce the case's golden vector.
+async function pinReference({ leavesToInsert, expectedProof }: TestCaseMTPProof) {
+  const reference = await smtReference("bn128", SMT_MAX_DEPTH);
+
+  for (const { i, v, error } of leavesToInsert) {
+    // A vector taken at a historical root describes the tree as it was then.
+    if (expectedProof && reference.root() === BigInt(expectedProof.root)) break;
+
+    const added = reference.add(BigInt(i), BigInt(v));
+    if (error) await expect(added).to.be.rejectedWith(error);
+    else await added;
+  }
+
+  if (expectedProof) {
+    checkMtpProof(await reference.proof(BigInt(expectedProof.index)), expectedProof);
+  }
+}
+
 function checkMtpProof(proof, expectedProof: MtpProof) {
   expect(proof.root).to.equal(expectedProof.root);
   expect(proof.existence).to.equal(expectedProof.existence);
@@ -1899,7 +1920,7 @@ function checkMtpProof(proof, expectedProof: MtpProof) {
   expect(proof.auxValue).to.equal(expectedProof.auxValue);
 }
 
-function checkSiblings(siblings, expectedSiblings: FixedArray<string, 64>) {
+function checkSiblings(siblings, expectedSiblings: MtpProof["siblings"]) {
   expect(siblings.length).to.equal(expectedSiblings.length);
   for (let i = 0; i < siblings.length; i++) {
     expect(siblings[i]).to.equal(expectedSiblings[i]);

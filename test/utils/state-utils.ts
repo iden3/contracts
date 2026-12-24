@@ -10,15 +10,17 @@ type GrowToSize<T, A extends Array<T>, N extends number> = {
 
 export type FixedArray<T, N extends number> = GrowToSize<T, [], N>;
 
+type Word = number | string | bigint;
+
 export type MtpProof = {
-  root: number | string;
+  root: Word;
   existence: boolean;
-  siblings: FixedArray<string, 64>;
-  index: number | string;
-  value: number | string;
+  siblings: FixedArray<Word, 64>;
+  index: Word;
+  value: Word;
   auxExistence: boolean;
-  auxIndex: number | string;
-  auxValue: number | string;
+  auxIndex: Word;
+  auxValue: Word;
 };
 
 export function genMaxBinaryNumber(digits: number): bigint {
