@@ -59,8 +59,9 @@ const deployFixtures = mapCurves(({ curve }) => {
   };
 });
 
-// Runs a block against SmtLib linked to each curve's Poseidon. The blocks left on a plain
-// describe never hash, so a second curve would only repeat the first run.
+// Runs a block against SmtLib linked to each curve's Poseidon. Only the blocks that assert a
+// hash are looped. The rest are left on a plain describe: relinking the BLS wrapper to the BN254
+// Poseidon leaves every one of their cases green, so a second curve adds no coverage there.
 function describeEachCurve(
   title: string,
   block: (this: Mocha.Suite, curve: PoseidonCurve) => void,
@@ -1035,14 +1036,14 @@ describeEachCurve("Merkle tree proofs of SMT", (curve) => {
   });
 });
 
-describeEachCurve("Root history requests", function (curve) {
+describe("Root history requests", function () {
   this.timeout(5000);
 
   let smt, historyLength;
   let pubStates: { [key: string]: string | number }[] = [];
 
   before(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures[curve]));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
 
     pubStates = [];
     pubStates.push(await addLeaf(ethers, smt, 1, 10));
@@ -1105,11 +1106,11 @@ describeEachCurve("Root history requests", function (curve) {
   });
 });
 
-describeEachCurve("Root history duplicates", (curve) => {
+describe("Root history duplicates", () => {
   let smt: any;
 
   beforeEach(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures[curve]));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
   });
 
   it("comprehensive check", async () => {
@@ -1770,10 +1771,10 @@ describeEachCurve("Binary search in SMT proofs", (curve) => {
   });
 });
 
-describeEachCurve("Edge cases with exceptions", (curve) => {
+describe("Edge cases with exceptions", () => {
   let smt: any;
   beforeEach(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures[curve]));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
   });
 
   it("getRootInfo() should throw when root does not exist", async () => {
