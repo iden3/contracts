@@ -115,6 +115,7 @@ describe("StateBls", () => {
       const contracts = await ignition.deploy(BothStatesModule, {
         parameters: {
           CrossChainProofValidatorModule: { oracleSigningAddress: oracleSigningAddress! },
+          CrossChainProofValidatorBlsModule: { oracleSigningAddress: oracleSigningAddress! },
           StateProxyModule: { defaultIdType: ID_TYPE },
           StateBlsProxyModule: { defaultIdType: ID_TYPE },
         },
@@ -191,7 +192,7 @@ describe("StateBls", () => {
       const parameters: any = {
         Create2AddressAnchorAtModule: { contractAddress: create2AddressAnchor.target },
         StateBlsProxyFirstImplementationModule: { proxyAdminOwner: owner.address },
-        CrossChainProofValidatorModule: { oracleSigningAddress },
+        CrossChainProofValidatorBlsModule: { oracleSigningAddress },
         PoseidonBls1AtModule: { contractAddress: poseidon1 },
         SmtLibBlsAtModule: { contractAddress: smtLib.target },
       };
@@ -205,7 +206,7 @@ describe("StateBls", () => {
         },
         StateBlsNewImplementationAtModule: { contractAddress: first.newImplementation.target },
         Groth16VerifierStateTransitionV4AtModule: { contractAddress: verifierBls },
-        CrossChainProofValidatorAtModule: {
+        CrossChainProofValidatorBlsAtModule: {
           contractAddress: first.crossChainProofValidator.target,
         },
         StateLibAtModule: { contractAddress: first.stateLib.target },
@@ -238,7 +239,7 @@ describe("StateBls", () => {
       const oracleSigningAddress = chainIdInfoMap.get(await getChainId())?.oracleSigningAddress;
       const { state, groth16Verifier } = await ignition.deploy(StateBlsModule, {
         parameters: {
-          CrossChainProofValidatorModule: { oracleSigningAddress: oracleSigningAddress! },
+          CrossChainProofValidatorBlsModule: { oracleSigningAddress: oracleSigningAddress! },
           StateBlsProxyModule: { defaultIdType: ID_TYPE },
         },
       });

@@ -1,26 +1,15 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { poseidonModules, smtLibModules } from "./libraries";
-import { CurveSpec, mapCurves } from "../curves";
+import { buildCrossChainProofValidatorModule, CurveSpec, mapCurves } from "../curves";
 import { stateTransitionVerifierModules } from "./groth16verifiers";
 import {
-  contractsInfo,
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
 } from "../../../helpers/constants";
 
-export const CrossChainProofValidatorModule = buildModule("CrossChainProofValidatorModule", (m) => {
-  const domainName = "StateInfo";
-  const signatureVersion = "1";
-  const oracleSigningAddress = m.getParameter("oracleSigningAddress");
+export const crossChainProofValidatorModules = mapCurves(buildCrossChainProofValidatorModule);
 
-  const crossChainProofValidator = m.contract(contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name, [
-    domainName,
-    signatureVersion,
-    oracleSigningAddress,
-  ]);
-
-  return { crossChainProofValidator };
-});
+export const { bn128: CrossChainProofValidatorModule } = crossChainProofValidatorModules;
 
 const StateLibModule = buildModule("StateLibModule", (m) => {
   const stateLib = m.contract("StateLib");
@@ -37,7 +26,7 @@ function buildStateModule(spec: CurveSpec) {
     ).groth16VerifierStateTransition;
     const { stateLib } = m.useModule(StateLibModule);
     const { smtLib } = m.useModule(smtLibModules[curve]);
-    const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
+    const { crossChainProofValidator } = m.useModule(crossChainProofValidatorModules[curve]);
 
     const implementation = m.contract(stateProxy.name, [], {
       libraries: {
