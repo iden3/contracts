@@ -5,12 +5,15 @@ const { ethers } = await network.connect();
 
 const abiCoder = new ethers.AbiCoder();
 
-const domain = {
-  name: "StateInfo",
-  version: "1",
+// Literals, not the curve registry, so that a change to the BN254 domain fails the tests.
+const BN254_DOMAIN = { name: "StateInfo", version: "1" };
+
+// The oracle signs for every chain at once, so the chain and contract are zero.
+const oracleDomain = (domain: { name: string; version: string }) => ({
+  ...domain,
   chainId: 0,
   verifyingContract: ethers.ZeroAddress,
-};
+});
 
 export type IdentityStateMessage = {
   timestamp: bigint;
@@ -89,6 +92,7 @@ export async function packGlobalStateUpdateWithSignature(
   signer: Signer,
   tamperWithMessage: boolean = false,
   invalidSignature: boolean = false,
+  domain = BN254_DOMAIN,
 ): Promise<string> {
   const types = {
     GlobalState: [
@@ -101,7 +105,7 @@ export async function packGlobalStateUpdateWithSignature(
 
   const gsu: GlobalStateUpdate = {
     globalStateMsg: gsm,
-    signature: await signer.signTypedData(domain, types, gsm),
+    signature: await signer.signTypedData(oracleDomain(domain), types, gsm),
   };
 
   if (tamperWithMessage) {
@@ -118,6 +122,7 @@ export async function packIdentityStateUpdateWithSignature(
   signer: Signer,
   tamperWithMessage: boolean = false,
   invalidSignature: boolean = false,
+  domain = BN254_DOMAIN,
 ): Promise<string> {
   const types = {
     IdentityState: [
@@ -130,7 +135,7 @@ export async function packIdentityStateUpdateWithSignature(
 
   const isu: StateUpdate = {
     idStateMsg: ism,
-    signature: await signer.signTypedData(domain, types, ism),
+    signature: await signer.signTypedData(oracleDomain(domain), types, ism),
   };
 
   if (tamperWithMessage) {

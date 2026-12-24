@@ -43,6 +43,13 @@ describe("Process cross-chain proof", function () {
     await networkHelpers.loadFixture(deployContractsFixture);
   });
 
+  // Deployed validators and every existing oracle signature depend on this value.
+  it("keeps the BN254 domain separator", async function () {
+    expect(await crossChainProofValidator.DOMAIN_SEPARATOR()).to.equal(
+      "0x8527da048e43024e3333e2ce74c1e26e7f646eaa0cb856741ecd23cec214f826",
+    );
+  });
+
   it("Should process the messages without replacedAtTimestamp", async function () {
     const currentTimestamp = BigInt(Math.floor(Date.now() / 1000));
 

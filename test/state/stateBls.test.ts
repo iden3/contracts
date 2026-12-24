@@ -5,11 +5,16 @@ import { buildPoseidonOpt } from "circomlibjs";
 import { chainIdInfoMap, SMT_MAX_DEPTH } from "../../helpers/constants";
 import { getChainId } from "../../helpers/helperUtils";
 import { prepareInputsBls } from "../utils/state-utils";
+import {
+  packCrossChainProofs,
+  packGlobalStateUpdateWithSignature,
+  packIdentityStateUpdateWithSignature,
+} from "../utils/packData";
 import authV4Json from "../integration-tests/data/user_genesis_authV4.json";
 import StateModule, {
   StateBlsModule,
 } from "../../ignition/modules/deployEverythingBasicStrategy/state";
-import { PoseidonCurve } from "../../ignition/modules/curves";
+import { CURVES, PoseidonCurve } from "../../ignition/modules/curves";
 import {
   PoseidonBls1Module,
   PoseidonBls2Module,
@@ -17,6 +22,7 @@ import {
   SmtLibBlsModule,
 } from "../../ignition/modules/libraries";
 import {
+  CrossChainProofValidatorModule,
   StateBlsModule as StateBlsUpgradeModule,
   StateBlsProxyModule,
 } from "../../ignition/modules/state";
@@ -29,6 +35,9 @@ const ID_TYPE = "0x0112";
 // An identity that is not Ethereum-based, the kind that transits with a ZK proof.
 const ZK_ID = 27421469027114773745011513799725419039783723398312596785118397457757012226n;
 const ZK_ID_TYPE = "0x0281";
+
+// An id type neither State supports, so what it knows about it comes from cross-chain proofs.
+const REMOTE_ID_TYPE = "0x01A1";
 
 const TRANSIT_BLS = "transitState(uint256,uint256,uint256,bool,uint256[4],uint256[8],uint256[4])";
 const TRANSIT_BN254 =
@@ -48,6 +57,8 @@ const BothStatesModule = buildModule("BothStatesModule", (m) => {
     stateBls: bls.state,
     stateLibBls: bls.stateLib,
     verifierBls: bls.groth16Verifier,
+    validator: bn128.crossChainProofValidator,
+    validatorBls: bls.crossChainProofValidator,
   };
 });
 
@@ -171,6 +182,131 @@ describe("StateBls", () => {
       expect(await stateBls.getVerifierBls()).to.equal(verifierBls.target);
       await expectStateTransitionV4(verifierBls.target);
     });
+
+    // There is one default id type per chain and none per curve.
+    it("takes one id on both curves, so an id does not say which curve it is from", async () => {
+      const { state, stateBls, first } = await networkHelpers.loadFixture(deployBothStatesFixture);
+
+      expect(await stateBls.getDefaultIdType()).to.equal(await state.getDefaultIdType());
+      await transit(state, first);
+      await transit(stateBls, first);
+    });
+
+    describe("cross-chain oracle signatures", () => {
+      it("gives each State its own validator and domain", async () => {
+        const { state, stateBls, validator, validatorBls } =
+          await networkHelpers.loadFixture(deployBothStatesFixture);
+
+        expect(await state.getCrossChainProofValidator()).to.equal(validator.target);
+        expect(await stateBls.getCrossChainProofValidator()).to.equal(validatorBls.target);
+        expect(validatorBls.target).to.not.equal(validator.target);
+        expect(await validatorBls.DOMAIN_SEPARATOR()).to.not.equal(
+          await validator.DOMAIN_SEPARATOR(),
+        );
+      });
+
+      it("has a different domain name for every curve in the registry", () => {
+        const names = Object.values(CURVES).map((spec) => spec.crossChainProofDomain.name);
+
+        expect(new Set(names).size).to.equal(names.length);
+      });
+
+      async function signedFor(curve: PoseidonCurve) {
+        const contracts = await networkHelpers.loadFixture(deployBothStatesFixture);
+        const [oracle] = await ethers.getSigners();
+        const genesisUtils = await ethers.deployContract("GenesisUtilsWrapper");
+        const domain = CURVES[curve].crossChainProofDomain;
+        const timestamp = BigInt(await networkHelpers.time.latest());
+        const global = { timestamp, idType: REMOTE_ID_TYPE, root: 123n, replacedAtTimestamp: 0n };
+        const identity = {
+          timestamp,
+          id: await genesisUtils.calcOnchainIdFromAddress(REMOTE_ID_TYPE, oracle.address),
+          state: 456n,
+          replacedAtTimestamp: 0n,
+        };
+
+        const curves = {
+          bn128: { state: contracts.state, validator: contracts.validator },
+          bls12381: { state: contracts.stateBls, validator: contracts.validatorBls },
+        };
+        return {
+          own: curves[curve],
+          other: curves[curve === "bn128" ? "bls12381" : "bn128"],
+          global,
+          identity,
+          globalProof: await packGlobalStateUpdateWithSignature(
+            global,
+            oracle,
+            false,
+            false,
+            domain,
+          ),
+          identityProof: await packIdentityStateUpdateWithSignature(
+            identity,
+            oracle,
+            false,
+            false,
+            domain,
+          ),
+        };
+      }
+
+      for (const curve of ["bn128", "bls12381"] as const) {
+        it(`only the ${curve} validator accepts a ${curve} signature`, async () => {
+          const { own, other, global, identity, globalProof, identityProof } =
+            await signedFor(curve);
+
+          expect((await own.validator.processGlobalStateProof(globalProof)).root).to.equal(
+            global.root,
+          );
+          expect((await own.validator.processIdentityStateProof(identityProof)).state).to.equal(
+            identity.state,
+          );
+          await expect(
+            other.validator.processGlobalStateProof(globalProof),
+          ).to.be.revertedWithCustomError(other.validator, "GlobalStateProofSigningAddressInvalid");
+          await expect(
+            other.validator.processIdentityStateProof(identityProof),
+          ).to.be.revertedWithCustomError(
+            other.validator,
+            "IdentityStateProofSigningAddressInvalid",
+          );
+        });
+
+        it(`only the ${curve} State caches a ${curve} cross-chain proof`, async () => {
+          const { own, other, global, identity, globalProof, identityProof } =
+            await signedFor(curve);
+          const proofs = [
+            { proofType: "globalStateProof", proof: globalProof },
+            { proofType: "stateProof", proof: identityProof },
+          ];
+
+          await expect(
+            other.state.processCrossChainProofs(packCrossChainProofs([proofs[0]])),
+          ).to.be.revertedWithCustomError(other.validator, "GlobalStateProofSigningAddressInvalid");
+          await expect(
+            other.state.processCrossChainProofs(packCrossChainProofs([proofs[1]])),
+          ).to.be.revertedWithCustomError(
+            other.validator,
+            "IdentityStateProofSigningAddressInvalid",
+          );
+          await own.state.processCrossChainProofs(packCrossChainProofs(proofs));
+
+          expect(await own.state.getGistRootReplacedAt(global.idType, global.root)).to.equal(
+            global.timestamp,
+          );
+          expect(await own.state.getStateReplacedAt(identity.id, identity.state)).to.equal(
+            identity.timestamp,
+          );
+          await expect(
+            other.state.getGistRootReplacedAt(global.idType, global.root),
+          ).to.be.revertedWith("Cross-chain GIST root not found");
+          await expect(
+            other.state.getStateReplacedAt(identity.id, identity.state),
+          ).to.be.revertedWith("Cross-chain state not found");
+        });
+      }
+    });
   });
 
   describe("ignition/modules deployment on top of existing libraries", () => {
@@ -198,6 +334,12 @@ describe("StateBls", () => {
       };
       const first = await ignition.deploy(StateBlsProxyModule, { parameters });
       const verifierBls = first.groth16Verifier.target as string;
+      const validatorBls = first.crossChainProofValidator.target as string;
+      // The chain's parameter files also name the BN254 validator, which StateBls must not take.
+      const { crossChainProofValidator: validatorBn128 } = await ignition.deploy(
+        CrossChainProofValidatorModule,
+        { parameters: { CrossChainProofValidatorModule: { oracleSigningAddress } } as any },
+      );
 
       Object.assign(parameters, {
         StateBlsAtModule: {
@@ -206,16 +348,15 @@ describe("StateBls", () => {
         },
         StateBlsNewImplementationAtModule: { contractAddress: first.newImplementation.target },
         Groth16VerifierStateTransitionV4AtModule: { contractAddress: verifierBls },
-        CrossChainProofValidatorBlsAtModule: {
-          contractAddress: first.crossChainProofValidator.target,
-        },
+        CrossChainProofValidatorBlsAtModule: { contractAddress: validatorBls },
+        CrossChainProofValidatorAtModule: { contractAddress: validatorBn128.target },
         StateLibAtModule: { contractAddress: first.stateLib.target },
         StateBlsProxyFinalImplementationModule: { defaultIdType: ID_TYPE },
       });
       const { state } = await ignition.deploy(StateBlsUpgradeModule, { parameters });
 
       const [identity] = await identities(1);
-      return { state, identity, verifierBls };
+      return { state, identity, verifierBls, validatorBls };
     }
 
     it("upgrades the proxy to a State with a BLS12-381 GIST", async () => {
@@ -224,6 +365,16 @@ describe("StateBls", () => {
       await transit(state, identity);
 
       expect(await state.getGISTRoot()).to.equal(gistRoot.bls12381([identity]));
+    });
+
+    it("keeps the BLS12-381 cross-chain validator through the upgrade", async () => {
+      const { state, validatorBls } = await networkHelpers.loadFixture(deployStateBlsAtFixture);
+
+      expect(await state.getCrossChainProofValidator()).to.equal(validatorBls);
+      const validator = await ethers.getContractAt("CrossChainProofValidator", validatorBls);
+      expect((await validator.eip712Domain()).name).to.equal(
+        CURVES.bls12381.crossChainProofDomain.name,
+      );
     });
 
     it("sets the BLS12-381 verifier after the upgrade", async () => {
