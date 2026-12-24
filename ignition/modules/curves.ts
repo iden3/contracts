@@ -14,6 +14,9 @@ export interface CurveSpec {
   stateTransitionVerifier: { name: string };
   // State function that stores the verifier, when its transitState does not use initialize's.
   stateTransitionVerifierSetter?: string;
+  // EIP-712 domain the oracle signs cross-chain proofs under. The name has to differ per curve,
+  // otherwise a signature for one curve's State is accepted by the other's.
+  crossChainProofDomain: { name: string; version: string };
 }
 
 export const CURVES: Record<PoseidonCurve, CurveSpec> = {
@@ -22,6 +25,8 @@ export const CURVES: Record<PoseidonCurve, CurveSpec> = {
     infix: "",
     stateProxy: contractsInfo.STATE,
     stateTransitionVerifier: contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION,
+    // Deployed validators and the oracle's signatures depend on these exact values.
+    crossChainProofDomain: { name: "StateInfo", version: "1" },
   },
   bls12381: {
     curve: "bls12381",
@@ -29,6 +34,7 @@ export const CURVES: Record<PoseidonCurve, CurveSpec> = {
     stateProxy: contractsInfo.STATE_BLS,
     stateTransitionVerifier: contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION_V4,
     stateTransitionVerifierSetter: "setVerifierBls",
+    crossChainProofDomain: { name: "StateInfoBls", version: "1" },
   },
 };
 
@@ -63,6 +69,20 @@ export function buildStateTransitionVerifierModule({
   return buildModule(`${name}Module`, (m) => {
     const groth16VerifierStateTransition = m.contract(name);
     return { groth16VerifierStateTransition };
+  });
+}
+
+export function buildCrossChainProofValidatorModule({ infix, crossChainProofDomain }: CurveSpec) {
+  return buildModule(`CrossChainProofValidator${infix}Module`, (m) => {
+    const oracleSigningAddress = m.getParameter("oracleSigningAddress");
+
+    const crossChainProofValidator = m.contract(contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name, [
+      crossChainProofDomain.name,
+      crossChainProofDomain.version,
+      oracleSigningAddress,
+    ]);
+
+    return { crossChainProofValidator };
   });
 }
 

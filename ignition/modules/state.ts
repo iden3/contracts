@@ -1,36 +1,23 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import {
-  contractsInfo,
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
 } from "../../helpers/constants";
 import { stateTransitionVerifierModules } from "./groth16verifiers";
-import { CurveSpec, mapCurves } from "./curves";
-import {
-  contractsAtModules,
-  Create2AddressAnchorAtModule,
-  CrossChainProofValidatorAtModule,
-  StateLibAtModule,
-} from "./contractsAt";
+import { buildCrossChainProofValidatorModule, CurveSpec, mapCurves } from "./curves";
+import { contractsAtModules, Create2AddressAnchorAtModule, StateLibAtModule } from "./contractsAt";
 
 export const StateLibModule = buildModule("StateLibModule", (m) => {
   const stateLib = m.contract("StateLib");
   return { stateLib };
 });
 
-export const CrossChainProofValidatorModule = buildModule("CrossChainProofValidatorModule", (m) => {
-  const domainName = "StateInfo";
-  const signatureVersion = "1";
-  const oracleSigningAddress = m.getParameter("oracleSigningAddress");
+export const crossChainProofValidatorModules = mapCurves(buildCrossChainProofValidatorModule);
 
-  const crossChainProofValidator = m.contract(contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name, [
-    domainName,
-    signatureVersion,
-    oracleSigningAddress,
-  ]);
-
-  return { crossChainProofValidator };
-});
+export const {
+  bn128: CrossChainProofValidatorModule,
+  bls12381: CrossChainProofValidatorBlsModule,
+} = crossChainProofValidatorModules;
 
 function buildStateModules(spec: CurveSpec) {
   const { curve, infix, stateProxy, stateTransitionVerifierSetter } = spec;
@@ -73,7 +60,7 @@ function buildStateModules(spec: CurveSpec) {
     ).groth16VerifierStateTransition;
     const { stateLib } = m.useModule(StateLibModule);
     const smtLib = m.useModule(contractsAt.smtLib).contract;
-    const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
+    const { crossChainProofValidator } = m.useModule(crossChainProofValidatorModules[curve]);
 
     const newImplementation = m.contract(stateProxy.name, [], {
       libraries: {
@@ -112,7 +99,9 @@ function buildStateModules(spec: CurveSpec) {
       const { proxy, proxyAdmin } = m.useModule(contractsAt.state);
       const { contract: newImplementation } = m.useModule(contractsAt.stateNewImplementation);
       const { contract: groth16Verifier } = m.useModule(contractsAt.stateTransitionVerifier);
-      const { contract: crossChainProofValidator } = m.useModule(CrossChainProofValidatorAtModule);
+      const { contract: crossChainProofValidator } = m.useModule(
+        contractsAt.crossChainProofValidator,
+      );
       const { contract: stateLib } = m.useModule(StateLibAtModule);
 
       const proxyAdminOwner = m.getAccount(0);

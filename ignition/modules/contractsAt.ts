@@ -45,15 +45,6 @@ export const StateLibAtModule = buildModule("StateLibAtModule", (m) => {
   return { contract };
 });
 
-export const CrossChainProofValidatorAtModule = buildModule(
-  "CrossChainProofValidatorAtModule",
-  (m) => {
-    const contractAddress = m.getParameter("contractAddress");
-    const contract = m.contractAt(contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name, contractAddress);
-    return { contract };
-  },
-);
-
 export const contractsAtModules = mapCurves(({ infix, stateProxy, stateTransitionVerifier }) => ({
   poseidon1: buildContractAtModule(`Poseidon${infix}1AtModule`, contractsInfo.POSEIDON_1.name),
   poseidon2: buildContractAtModule(`Poseidon${infix}2AtModule`, contractsInfo.POSEIDON_2.name),
@@ -68,6 +59,10 @@ export const contractsAtModules = mapCurves(({ infix, stateProxy, stateTransitio
     stateProxy.name,
   ),
   state: buildProxyAtModule(`State${infix}AtModule`, stateProxy.name),
+  crossChainProofValidator: buildContractAtModule(
+    `CrossChainProofValidator${infix}AtModule`,
+    contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name,
+  ),
 }));
 
 export const {
@@ -78,6 +73,7 @@ export const {
   stateTransitionVerifier: Groth16VerifierStateTransitionAtModule,
   stateNewImplementation: StateNewImplementationAtModule,
   state: StateAtModule,
+  crossChainProofValidator: CrossChainProofValidatorAtModule,
 } = contractsAtModules.bn128;
 
 export const {
@@ -88,6 +84,7 @@ export const {
   stateTransitionVerifier: Groth16VerifierStateTransitionV4AtModule,
   stateNewImplementation: StateBlsNewImplementationAtModule,
   state: StateBlsAtModule,
+  crossChainProofValidator: CrossChainProofValidatorBlsAtModule,
 } = contractsAtModules.bls12381;
 
 export const UniversalVerifierNewImplementationAtModule = buildModule(
