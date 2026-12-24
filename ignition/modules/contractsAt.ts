@@ -39,18 +39,6 @@ export const VerifierLibAtModule = buildModule("VerifierLibAtModule", (m) => {
   return { contract };
 });
 
-export const Groth16VerifierStateTransitionAtModule = buildModule(
-  "Groth16VerifierStateTransitionAtModule",
-  (m) => {
-    const contractAddress = m.getParameter("contractAddress");
-    const contract = m.contractAt(
-      contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION.name,
-      contractAddress,
-    );
-    return { contract };
-  },
-);
-
 export const StateLibAtModule = buildModule("StateLibAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");
   const contract = m.contractAt(contractsInfo.STATE_LIB.name, contractAddress);
@@ -66,19 +54,20 @@ export const CrossChainProofValidatorAtModule = buildModule(
   },
 );
 
-export const contractsAtModules = mapCurves(({ infix, hasStateTransitionVerifier }) => ({
+export const contractsAtModules = mapCurves(({ infix, stateProxy, stateTransitionVerifier }) => ({
   poseidon1: buildContractAtModule(`Poseidon${infix}1AtModule`, contractsInfo.POSEIDON_1.name),
   poseidon2: buildContractAtModule(`Poseidon${infix}2AtModule`, contractsInfo.POSEIDON_2.name),
   poseidon3: buildContractAtModule(`Poseidon${infix}3AtModule`, contractsInfo.POSEIDON_3.name),
   smtLib: buildContractAtModule(`SmtLib${infix}AtModule`, contractsInfo.SMT_LIB.name),
-  stateTransitionVerifier: hasStateTransitionVerifier
-    ? Groth16VerifierStateTransitionAtModule
-    : buildContractAtModule(`State${infix}TransitionVerifierAtModule`, "IStateTransitionVerifier"),
+  stateTransitionVerifier: buildContractAtModule(
+    `${stateTransitionVerifier.name}AtModule`,
+    stateTransitionVerifier.name,
+  ),
   stateNewImplementation: buildContractAtModule(
     `State${infix}NewImplementationAtModule`,
-    contractsInfo.STATE.name,
+    stateProxy.name,
   ),
-  state: buildProxyAtModule(`State${infix}AtModule`, contractsInfo.STATE.name),
+  state: buildProxyAtModule(`State${infix}AtModule`, stateProxy.name),
 }));
 
 export const {
@@ -86,6 +75,7 @@ export const {
   poseidon2: Poseidon2AtModule,
   poseidon3: Poseidon3AtModule,
   smtLib: SmtLibAtModule,
+  stateTransitionVerifier: Groth16VerifierStateTransitionAtModule,
   stateNewImplementation: StateNewImplementationAtModule,
   state: StateAtModule,
 } = contractsAtModules.bn128;
@@ -95,7 +85,7 @@ export const {
   poseidon2: PoseidonBls2AtModule,
   poseidon3: PoseidonBls3AtModule,
   smtLib: SmtLibBlsAtModule,
-  stateTransitionVerifier: StateBlsTransitionVerifierAtModule,
+  stateTransitionVerifier: Groth16VerifierStateTransitionV4AtModule,
   stateNewImplementation: StateBlsNewImplementationAtModule,
   state: StateBlsAtModule,
 } = contractsAtModules.bls12381;

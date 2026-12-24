@@ -1,8 +1,7 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { poseidonModules, smtLibModules } from "./libraries";
 import { CurveSpec, mapCurves } from "../curves";
-import { contractsAtModules } from "../contractsAt";
-import { Groth16VerifierStateTransitionModule } from "./groth16verifiers";
+import { stateTransitionVerifierModules } from "./groth16verifiers";
 import {
   contractsInfo,
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
@@ -28,17 +27,19 @@ const StateLibModule = buildModule("StateLibModule", (m) => {
   return { stateLib };
 });
 
-function buildStateModule({ curve, infix, hasStateTransitionVerifier }: CurveSpec) {
+function buildStateModule(spec: CurveSpec) {
+  const { curve, infix, stateProxy, stateTransitionVerifierSetter } = spec;
+
   const implementationModule = buildModule(`State${infix}ImplementationModule`, (m) => {
     const poseidon1 = m.useModule(poseidonModules[curve].poseidon1).poseidon;
-    const groth16Verifier = hasStateTransitionVerifier
-      ? m.useModule(Groth16VerifierStateTransitionModule).groth16VerifierStateTransition
-      : m.useModule(contractsAtModules[curve].stateTransitionVerifier).contract;
+    const groth16Verifier = m.useModule(
+      stateTransitionVerifierModules[curve],
+    ).groth16VerifierStateTransition;
     const { stateLib } = m.useModule(StateLibModule);
     const { smtLib } = m.useModule(smtLibModules[curve]);
     const { crossChainProofValidator } = m.useModule(CrossChainProofValidatorModule);
 
-    const implementation = m.contract(contractsInfo.STATE.name, [], {
+    const implementation = m.contract(stateProxy.name, [], {
       libraries: {
         StateLib: stateLib,
         SmtLib: smtLib,
@@ -90,7 +91,10 @@ function buildStateModule({ curve, infix, hasStateTransitionVerifier }: CurveSpe
   return buildModule(`State${infix}Module`, (m) => {
     const { proxy, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier } =
       m.useModule(proxyModule);
-    const state = m.contractAt(contractsInfo.STATE.name, proxy);
+    const state = m.contractAt(stateProxy.name, proxy);
+    if (stateTransitionVerifierSetter) {
+      m.call(state, stateTransitionVerifierSetter, [groth16Verifier], { from: m.getAccount(0) });
+    }
     return { state, implementation, crossChainProofValidator, stateLib, smtLib, groth16Verifier };
   });
 }

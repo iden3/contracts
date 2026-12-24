@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { network } from "hardhat";
+import hre, { network } from "hardhat";
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { buildPoseidonOpt } from "circomlibjs";
 import { chainIdInfoMap, SMT_MAX_DEPTH } from "../../helpers/constants";
@@ -24,8 +24,6 @@ import Create2AddressAnchorModule from "../../ignition/modules/create2AddressAnc
 const { ethers, networkHelpers, ignition } = await network.connect();
 
 const ID_TYPE = "0x0112";
-// Has no code, so State.transitState reverts: there is no verifier for BLS12-381 state transitions.
-const NO_VERIFIER = "0x000000000000000000000000000000000000dEaD";
 
 const BothStatesModule = buildModule("BothStatesModule", (m) => {
   const bn128 = m.useModule(StateModule);
@@ -35,6 +33,7 @@ const BothStatesModule = buildModule("BothStatesModule", (m) => {
     stateLib: bn128.stateLib,
     stateBls: bls.state,
     stateLibBls: bls.stateLib,
+    verifierBls: bls.groth16Verifier,
   };
 });
 
@@ -62,7 +61,12 @@ async function gistRootCalculator(curve: PoseidonCurve) {
     );
 }
 
-describe("State relinked to BLS12-381 Poseidon", () => {
+async function expectStateTransitionV4(address: any) {
+  const { deployedBytecode } = await hre.artifacts.readArtifact("Groth16VerifierStateTransitionV4");
+  expect(await ethers.provider.getCode(address)).to.equal(deployedBytecode);
+}
+
+describe("StateBls", () => {
   let gistRoot: Record<PoseidonCurve, Awaited<ReturnType<typeof gistRootCalculator>>>;
 
   before(async () => {
@@ -99,7 +103,6 @@ describe("State relinked to BLS12-381 Poseidon", () => {
           CrossChainProofValidatorModule: { oracleSigningAddress: oracleSigningAddress! },
           StateProxyModule: { defaultIdType: ID_TYPE },
           StateBlsProxyModule: { defaultIdType: ID_TYPE },
-          StateBlsTransitionVerifierAtModule: { contractAddress: NO_VERIFIER },
         },
       });
       const [first, second] = await identities(2);
@@ -147,21 +150,11 @@ describe("State relinked to BLS12-381 Poseidon", () => {
       expect(proof.root).to.equal(rootBls);
     });
 
-    it("rejects ZK state transitions when the BLS State has no verifier", async () => {
-      const { stateBls } = await networkHelpers.loadFixture(deployBothStatesFixture);
-      // A non Ethereum-based identity, the kind that transits with a ZK proof.
-      const id = 27421469027114773745011513799725419039783723398312596785118397457757012226n;
-      await stateBls.setSupportedIdType("0x0100", true);
+    it("is wired to the BLS12-381 state transition verifier", async () => {
+      const { stateBls, verifierBls } = await networkHelpers.loadFixture(deployBothStatesFixture);
 
-      await expect(
-        publishStateWithStubProof(ethers, stateBls, {
-          id,
-          oldState: 1n,
-          newState: 2n,
-          isOldStateGenesis: true,
-        }),
-      ).to.be.revert(ethers);
-      expect(await stateBls.idExists(id)).to.equal(false);
+      expect(await stateBls.getVerifierBls()).to.equal(verifierBls.target);
+      await expectStateTransitionV4(verifierBls.target);
     });
   });
 
@@ -187,9 +180,9 @@ describe("State relinked to BLS12-381 Poseidon", () => {
         CrossChainProofValidatorModule: { oracleSigningAddress },
         PoseidonBls1AtModule: { contractAddress: poseidon1 },
         SmtLibBlsAtModule: { contractAddress: smtLib.target },
-        StateBlsTransitionVerifierAtModule: { contractAddress: NO_VERIFIER },
       };
       const first = await ignition.deploy(StateBlsProxyModule, { parameters });
+      const verifierBls = first.groth16Verifier.target as string;
 
       Object.assign(parameters, {
         StateBlsAtModule: {
@@ -197,6 +190,7 @@ describe("State relinked to BLS12-381 Poseidon", () => {
           proxyAdminAddress: first.proxyAdmin.target,
         },
         StateBlsNewImplementationAtModule: { contractAddress: first.newImplementation.target },
+        Groth16VerifierStateTransitionV4AtModule: { contractAddress: verifierBls },
         CrossChainProofValidatorAtModule: {
           contractAddress: first.crossChainProofValidator.target,
         },
@@ -206,7 +200,7 @@ describe("State relinked to BLS12-381 Poseidon", () => {
       const { state } = await ignition.deploy(StateBlsUpgradeModule, { parameters });
 
       const [identity] = await identities(1);
-      return { state, identity };
+      return { state, identity, verifierBls };
     }
 
     it("upgrades the proxy to a State with a BLS12-381 GIST", async () => {
@@ -215,6 +209,13 @@ describe("State relinked to BLS12-381 Poseidon", () => {
       await transit(state, identity);
 
       expect(await state.getGISTRoot()).to.equal(gistRoot.bls12381([identity]));
+    });
+
+    it("sets the BLS12-381 verifier after the upgrade", async () => {
+      const { state, verifierBls } = await networkHelpers.loadFixture(deployStateBlsAtFixture);
+
+      expect(await state.getVerifierBls()).to.equal(verifierBls);
+      await expectStateTransitionV4(verifierBls);
     });
   });
 });
