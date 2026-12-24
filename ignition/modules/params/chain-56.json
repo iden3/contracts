@@ -3,6 +3,9 @@
   "StateProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
+  "StateBlsProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
   "UniversalVerifierProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
@@ -48,7 +51,13 @@
   "StateProxyFinalImplementationModule": {
     "defaultIdType": "0x0161"
   },
+  "StateBlsProxyFinalImplementationModule": {
+    "defaultIdType": "0x0161"
+  },
   "CrossChainProofValidatorModule": {
+    "oracleSigningAddress": "0x0aD316c6D3F29B76cBd8f5a1ED5e3990c6B5174C"
+  },
+  "CrossChainProofValidatorBlsModule": {
     "oracleSigningAddress": "0x0aD316c6D3F29B76cBd8f5a1ED5e3990c6B5174C"
   },
   "Create2AddressAnchorAtModule": {
@@ -72,6 +81,10 @@
   "StateAtModule": {
     "proxyAddress": "0x3C9acB2205Aa72A05F6D77d708b5Cf85FCa3a896",
     "proxyAdminAddress": "0x3F570C4fE07c532cd274dF2d1dB26D74cc5F8F9A"
+  },
+  "StateBlsAtModule": {
+    "proxyAddress": "0x38652BA24c138061F21950Cb742C3B575236bD73",
+    "proxyAdminAddress": "0x5530f526AC5cfF17FE5e28E7CaB5e843501824D7"
   },
   "UniversalVerifierAtModule": {
     "proxyAddress": "0x2B0D3f664A5EbbfBD76E6cbc2cA9A504a68d2F4F",
