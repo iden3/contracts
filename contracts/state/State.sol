@@ -200,7 +200,7 @@ contract State is Ownable2StepUpgradeable, IState {
         uint256[2] memory a,
         uint256[2][2] memory b,
         uint256[2] memory c
-    ) public {
+    ) public virtual {
         // Check if the id type is supported
         getIdTypeIfSupported(id);
         // Ethereum-based identities prove ownership via msg.sender (transitStateGeneric),
