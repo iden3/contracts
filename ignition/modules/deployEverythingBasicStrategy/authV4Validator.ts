@@ -5,7 +5,7 @@ import {
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
 } from "../../../helpers/constants";
 import { Groth16VerifierAuthV4Module } from "./groth16verifiers";
-import StateModule from "./state";
+import { StateBlsModule } from "./state";
 
 export const AuthV4ValidatorImplementationModule = buildModule(
   "AuthV4ValidatorImplementationModule",
@@ -18,7 +18,7 @@ export const AuthV4ValidatorImplementationModule = buildModule(
 const AuthV4ValidatorProxyModule = buildModule("AuthV4ValidatorProxyModule", (m) => {
   const { implementation } = m.useModule(AuthV4ValidatorImplementationModule);
   const { groth16VerifierAuthV4 } = m.useModule(Groth16VerifierAuthV4Module);
-  const state = m.useModule(StateModule).state;
+  const state = m.useModule(StateBlsModule).state;
 
   const proxyAdminOwner = m.getAccount(0);
   const contractOwner = m.getAccount(0);

@@ -10,7 +10,7 @@ import {
   AuthV4ValidatorNewImplementationAtModule,
   Create2AddressAnchorAtModule,
   Groth16VerifierAuthV4WrapperAtModule,
-  StateAtModule,
+  StateBlsAtModule,
 } from "./contractsAt";
 
 const AuthV4ValidatorProxyFirstImplementationModule = buildModule(
@@ -46,7 +46,7 @@ const AuthV4ValidatorProxyFirstImplementationModule = buildModule(
 const AuthV4ValidatorFinalImplementationModule = buildModule(
   "AuthV4ValidatorFinalImplementationModule",
   (m) => {
-    const state = m.useModule(StateAtModule).proxy;
+    const state = m.useModule(StateBlsAtModule).proxy;
     const { groth16VerifierAuthV4: groth16Verifier } = m.useModule(Groth16VerifierAuthV4Module);
     const newImplementation = m.contract(contractsInfo.VALIDATOR_AUTH_V4.name);
     return {
@@ -78,7 +78,7 @@ const AuthV4ValidatorProxyFinalImplementationModule = buildModule(
     const { proxy, proxyAdmin } = m.useModule(AuthV4ValidatorAtModule);
     const { contract: groth16Verifier } = m.useModule(Groth16VerifierAuthV4WrapperAtModule);
     const { contract: newImplementation } = m.useModule(AuthV4ValidatorNewImplementationAtModule);
-    const state = m.useModule(StateAtModule).proxy;
+    const state = m.useModule(StateBlsAtModule).proxy;
 
     const initializeData = m.encodeFunctionCall(newImplementation, "initialize", [
       state,

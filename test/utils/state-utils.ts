@@ -137,6 +137,29 @@ export async function publishStateWithStubProof(
   };
 }
 
+// Ethereum-based identities transit without a ZK proof, so this works on a State of either curve.
+export async function publishEthIdentityState(ethers: any, state: any) {
+  const [signer] = await ethers.getSigners();
+  const genesisUtils = await ethers.deployContract("GenesisUtilsWrapper");
+  const id = await genesisUtils.calcOnchainIdFromAddress(
+    await state.getDefaultIdType(),
+    signer.address,
+  );
+  await state.transitStateGeneric(id, 0, 1, true, 1, "0x");
+}
+
+// The auth validators expose no getter for their State, so read it from their storage struct,
+// where `state` follows a mapping and an array.
+export async function getAuthValidatorStateAddress(
+  ethers: any,
+  validator: any,
+  storageLocation: string,
+): Promise<string> {
+  const slot = BigInt(storageLocation) + 2n;
+  const word = await ethers.provider.getStorage(await validator.getAddress(), slot);
+  return ethers.getAddress(ethers.dataSlice(word, 12));
+}
+
 export function toJson(data) {
   return JSON.stringify(data, (_, v) => (typeof v === "bigint" ? `${v}n` : v)).replace(
     /"(-?\d+)n"/g,

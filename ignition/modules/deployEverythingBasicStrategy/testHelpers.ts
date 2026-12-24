@@ -245,7 +245,7 @@ const AuthV4ValidatorProxyWithGroth16VerifierStubModule = buildModule(
   (m) => {
     const { implementation } = m.useModule(AuthV4ValidatorImplementationModule);
     const { groth16VerifierBlsValidatorStub } = m.useModule(Groth16VerifierBlsValidatorStubModule);
-    const state = m.useModule(StateModule).state;
+    const state = m.useModule(StateBlsModule).state;
 
     const proxyAdminOwner = m.getAccount(0);
     const contractOwner = m.getAccount(0);
@@ -288,7 +288,7 @@ const AuthV4_8_32ValidatorProxyWithGroth16VerifierStubModule = buildModule(
   (m) => {
     const { implementation } = m.useModule(AuthV4_8_32ValidatorImplementationModule);
     const { groth16VerifierBlsValidatorStub } = m.useModule(Groth16VerifierBlsValidatorStubModule);
-    const state = m.useModule(StateModule).state;
+    const state = m.useModule(StateBlsModule).state;
 
     const proxyAdminOwner = m.getAccount(0);
     const contractOwner = m.getAccount(0);
