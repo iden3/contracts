@@ -20,8 +20,6 @@ async function main() {
 
   const params: any = {
     CrossChainProofValidatorModule: {
-      domainName: "StateInfo",
-      signatureVersion: "1",
       oracleSigningAddress: oracleSigningAddress,
     },
   };

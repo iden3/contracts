@@ -21,8 +21,6 @@ describe("Next tests reproduce identity life cycle", function () {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -296,8 +294,6 @@ describe("Claims tree proofs", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -362,8 +358,6 @@ describe("Revocation tree proofs", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -429,8 +423,6 @@ describe("Root of roots tree proofs", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -515,8 +507,6 @@ describe("Compare historical roots with latest roots from tree", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -577,8 +567,6 @@ describe("Compare historical roots with latest roots from tree", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -670,8 +658,6 @@ describe("Genesis state doens't have history of states", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
