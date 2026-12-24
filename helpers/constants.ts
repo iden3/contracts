@@ -161,6 +161,12 @@ export const VALIDATOR_TYPES = Object.freeze({
   AUTH_V2: "authV2",
 });
 
+// Circuit ids served by CredentialAtomicQueryV4Validator. js-sdk has no CircuitId entries for V4.
+export const CIRCUIT_ID_V4 = {
+  AtomicQueryV4OnChain: "credentialAtomicQueryV4OnChain",
+  AtomicQueryV4OnChain_16_16_64_16_32: "credentialAtomicQueryV4OnChain-16-16-64-16-32",
+} as const;
+
 export const contractsInfo = Object.freeze({
   CREATE2_ADDRESS_ANCHOR: {
     name: "Create2AddressAnchor",
@@ -285,6 +291,24 @@ export const contractsInfo = Object.freeze({
         ethers.hexlify(
           ethers.toUtf8Bytes("iden3.create2.CredentialAtomicQueryV3StableValidator.v3"),
         ),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
+  VALIDATOR_V4: {
+    name: "CredentialAtomicQueryV4Validator",
+    version: "1.0.0",
+    unifiedAddress: "0xA14156Cb3209ec41E29316802300bF15E4ac41dB",
+    create2Calldata: ethers.hexlify(
+      ethers.toUtf8Bytes("iden3.create2.CredentialAtomicQueryV4Validator"),
+    ),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.CredentialAtomicQueryV4Validator")),
       ],
       constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
       libraries: {},
@@ -586,6 +610,28 @@ export const contractsInfo = Object.freeze({
     verificationOpts: {
       contract:
         "contracts/lib/groth16-verifiers/Groth16VerifierV3Stable_16_16_64_16_32Wrapper.sol:Groth16VerifierV3Stable_16_16_64_16_32Wrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_V4: {
+    name: "Groth16VerifierCredentialAtomicQueryV4OnChainWrapper",
+    unifiedAddress: "",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierCredentialAtomicQueryV4OnChainWrapper.sol:Groth16VerifierCredentialAtomicQueryV4OnChainWrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_V4_16_16_64_16_32: {
+    name: "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper",
+    unifiedAddress: "",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper.sol:Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper",
       constructorArgsImplementation: [],
       libraries: {},
     },

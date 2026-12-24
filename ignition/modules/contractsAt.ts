@@ -249,6 +249,48 @@ export const Groth16VerifierV3Stable_16_16_64_16_32WrapperAtModule = buildModule
   },
 );
 
+export const Groth16VerifierCredentialAtomicQueryV4OnChainWrapperAtModule = buildModule(
+  "Groth16VerifierCredentialAtomicQueryV4OnChainWrapperAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.GROTH16_VERIFIER_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32WrapperAtModule =
+  buildModule(
+    "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32WrapperAtModule",
+    (m) => {
+      const contractAddress = m.getParameter("contractAddress");
+      const contract = m.contractAt(
+        contractsInfo.GROTH16_VERIFIER_V4_16_16_64_16_32.name,
+        contractAddress,
+      );
+      return { contract };
+    },
+  );
+
+export const CredentialAtomicQueryV4ValidatorNewImplementationAtModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorNewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.VALIDATOR_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const CredentialAtomicQueryV4ValidatorAtModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorAtModule",
+  (m) => {
+    const proxyAddress = m.getParameter("proxyAddress");
+    const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+    const proxy = m.contractAt(contractsInfo.VALIDATOR_V4.name, proxyAddress);
+    const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+    return { proxy, proxyAdmin };
+  },
+);
+
 export const Groth16VerifierLinkedMultiQuery10WrapperAtModule = buildModule(
   "Groth16VerifierLinkedMultiQuery10WrapperAtModule",
   (m) => {
