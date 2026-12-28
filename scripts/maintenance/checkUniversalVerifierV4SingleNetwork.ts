@@ -1,9 +1,16 @@
-// Submits real credentialAtomicQueryV4OnChain proofs to UniversalVerifierV4 on a local node and
-// reads the result back. It also checks that the same proof reverts for any other account.
+// Submits real credentialAtomicQueryV4OnChain proofs to UniversalVerifierV4 and reads the result
+// back. It also checks that the same proof reverts for any other account.
+//
+// Everything is taken from --network: the node URL from that network's config, and the contract
+// addresses from ignition/modules/params/chain-<its chain id>.json.
 //
 // Deploy the V4 stack first (deployLibrariesBls, deployStateBls, deployValidatorsBls,
 // deployUniversalVerifierV4, linkValidatorsToUniversalVerifierV4), then:
 //   npx hardhat run scripts/maintenance/checkUniversalVerifierV4SingleNetwork.ts --network localhost
+//
+// Any other network works too, but the script writes to the live verifier and funds two throwaway
+// accounts per circuit, so off a local node it refuses until CHECK_FUND_AMOUNT names the amount of
+// native token each may have, e.g. CHECK_FUND_AMOUNT=0.05 ... --network billions-testnet
 import { AbiCoder, Contract, JsonRpcProvider, parseEther, Wallet } from "ethers";
 import { network } from "hardhat";
 import { contractsInfo } from "../../helpers/constants";
@@ -18,13 +25,23 @@ const { ethers, networkName, networkConfig } = await network.connect();
 // The base circuit goes second: it first publishes an issuer state transition on StateBls
 const VERIFIER_TYPES = ["v4_16_16_64_16_32", "v4"] as const;
 
-async function getLocalRpcUrl() {
+// Set only to run off a local node, where the throwaway accounts hold real native token
+const FUND_AMOUNT = process.env.CHECK_FUND_AMOUNT;
+
+// The URL of the network given on the command line. It has to come from here rather than from
+// testVerifier's chain-id switch, which reads a *_RPC_URL from .env: against a fork of a public
+// chain that switch returns the public chain, and the check would silently run on the wrong one.
+async function getRpcUrl() {
   if (networkConfig.type !== "http") {
-    throw new Error("Run with --network localhost");
+    throw new Error(`--network ${networkName} is not an http network. Use --network localhost.`);
   }
   const rpcUrl = await networkConfig.url.getUrl();
-  if (!["localhost", "127.0.0.1"].includes(new URL(rpcUrl).hostname)) {
-    throw new Error(`This script funds throwaway accounts, so it runs on a local node only`);
+  if (!["localhost", "127.0.0.1"].includes(new URL(rpcUrl).hostname) && !FUND_AMOUNT) {
+    throw new Error(
+      `${networkName} is not a local node. This script sets requests on the live verifier and ` +
+        `funds throwaway accounts. Set CHECK_FUND_AMOUNT to the native amount each may hold ` +
+        `(e.g. CHECK_FUND_AMOUNT=0.05) to run it there anyway.`,
+    );
   }
   return rpcUrl;
 }
@@ -33,7 +50,8 @@ async function getLocalRpcUrl() {
 async function createFundedWallet(rpcUrl: string) {
   const wallet = Wallet.createRandom().connect(new JsonRpcProvider(rpcUrl));
   const [funder] = await ethers.getSigners();
-  await (await funder.sendTransaction({ to: wallet.address, value: parseEther("1") })).wait();
+  const value = parseEther(FUND_AMOUNT ?? "1");
+  await (await funder.sendTransaction({ to: wallet.address, value })).wait();
   return wallet;
 }
 
@@ -112,7 +130,7 @@ async function testVerification(
 }
 
 async function main() {
-  const rpcUrl = await getLocalRpcUrl();
+  const rpcUrl = await getRpcUrl();
   const parameters = await getDeploymentParameters();
   const verifierAddress = parameters.UniversalVerifierV4AtModule.proxyAddress;
   const validatorAddress = parameters.CredentialAtomicQueryV4ValidatorAtModule.proxyAddress;
