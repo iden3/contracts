@@ -20,6 +20,8 @@ export type Groth16VerifierType =
   | "sigV2"
   | "v3"
   | "v3stable"
+  | "v4"
+  | "v4_16_16_64_16_32"
   | "lmq10"
   | "lmqstable"
   | "authV2"
