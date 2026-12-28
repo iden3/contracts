@@ -709,6 +709,21 @@ abstract contract Verifier is IVerifier, ContextUpgradeable {
             );
     }
 
+    /**
+     * @dev Whether an auth method must bind its challenge to the sender. Overridden by verifiers
+     * that register newer auth methods, so a method whose validator ignores the sender cannot be
+     * registered without the binding.
+     * @param authMethodNameHash keccak256 of the auth method name
+     */
+    function _authMethodBindsChallenge(
+        bytes32 authMethodNameHash
+    ) internal view virtual returns (bool) {
+        return
+            authMethodNameHash == AUTHV2_METHOD_NAME_HASH ||
+            authMethodNameHash == AUTHV3_METHOD_NAME_HASH ||
+            authMethodNameHash == AUTHV3_8_32_METHOD_NAME_HASH;
+    }
+
     function _processAuthMethod(
         AuthResponse memory authResponse,
         AuthMethodData memory authMethodData,
@@ -723,11 +738,7 @@ abstract contract Verifier is IVerifier, ContextUpgradeable {
             authMethodData.params
         );
 
-        if (
-            keccak256(abi.encodePacked(authResponse.authMethod)) == AUTHV2_METHOD_NAME_HASH ||
-            keccak256(abi.encodePacked(authResponse.authMethod)) == AUTHV3_METHOD_NAME_HASH ||
-            keccak256(abi.encodePacked(authResponse.authMethod)) == AUTHV3_8_32_METHOD_NAME_HASH
-        ) {
+        if (_authMethodBindsChallenge(keccak256(abi.encodePacked(authResponse.authMethod)))) {
             if (
                 authResponseFields.length > 0 &&
                 keccak256(abi.encodePacked(authResponseFields[0].name)) == CHALLENGE_FIELD_NAME_HASH
