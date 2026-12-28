@@ -1,6 +1,6 @@
 import { contractsInfo } from "../../../helpers/constants";
 import { getConfig, getDeploymentParameters } from "../../../helpers/helperUtils";
-import StateModule from "../../../ignition/modules/state";
+import StateModule, { StateBlsModule } from "../../../ignition/modules/state";
 import UniversalVerifierModule from "../../../ignition/modules/universalVerifier";
 import IdentityTreeStoreModule from "../../../ignition/modules/identityTreeStore";
 import CredentialAtomicQueryMTPV2ValidatorModule from "../../../ignition/modules/credentialAtomicQueryMTPV2Validator";
@@ -24,6 +24,10 @@ import {
   LinkedMultiQueryValidatorAtModule,
   MCPaymentAtModule,
   StateAtModule,
+  StateBlsAtModule,
+  AuthV4ValidatorAtModule,
+  AuthV4_8_32ValidatorAtModule,
+  CredentialAtomicQueryV4ValidatorAtModule,
   UniversalVerifierAtModule,
   VCPaymentAtModule,
 } from "../../../ignition/modules/contractsAt";
@@ -34,6 +38,9 @@ import AuthV3ValidatorModule from "../../../ignition/modules/authV3Validator";
 import AuthV3_8_32ValidatorModule from "../../../ignition/modules/authV3_8_32Validator";
 import LinkedMultiQueryStableValidatorModule from "../../../ignition/modules/linkedMultiQueryStableValidator";
 import CredentialAtomicQueryV3StableValidatorModule from "../../../ignition/modules/credentialAtomicQueryV3StableValidator";
+import AuthV4ValidatorModule from "../../../ignition/modules/authV4Validator";
+import AuthV4_8_32ValidatorModule from "../../../ignition/modules/authV4_8_32Validator";
+import CredentialAtomicQueryV4ValidatorModule from "../../../ignition/modules/credentialAtomicQueryV4Validator";
 
 const { ethers, ignition } = await network.connect();
 
@@ -186,7 +193,8 @@ async function main() {
       module: VCPaymentModule,
       moduleAt: VCPaymentAtModule,
       contractAddress:
-        parameters[`${VCPaymentAtModule.id}`].proxyAddress || contractsInfo.VC_PAYMENT.unifiedAddress,
+        parameters[`${VCPaymentAtModule.id}`].proxyAddress ||
+        contractsInfo.VC_PAYMENT.unifiedAddress,
       name: contractsInfo.VC_PAYMENT.name,
       isProxy: true,
     },
@@ -194,12 +202,51 @@ async function main() {
       module: MCPaymentModule,
       moduleAt: MCPaymentAtModule,
       contractAddress:
-        parameters[`${MCPaymentAtModule.id}`].proxyAddress || contractsInfo.MC_PAYMENT.unifiedAddress,
+        parameters[`${MCPaymentAtModule.id}`].proxyAddress ||
+        contractsInfo.MC_PAYMENT.unifiedAddress,
       name: contractsInfo.MC_PAYMENT.name,
       isProxy: true,
     },
     ...requestValidators,
     ...authValidators,
+    // BLS12-381 stack. It is not wired into the UniversalVerifier: that binds an auth challenge to
+    // the sender only for authV2, authV3 and authV3-8-32, so anyone could replay an authV4 proof,
+    // and it hands cross-chain proofs to the BN254 State.
+    {
+      module: StateBlsModule,
+      moduleAt: StateBlsAtModule,
+      contractAddress:
+        parameters[`${StateBlsAtModule.id}`].proxyAddress || contractsInfo.STATE_BLS.unifiedAddress,
+      name: contractsInfo.STATE_BLS.name,
+      isProxy: true,
+    },
+    {
+      module: AuthV4ValidatorModule,
+      moduleAt: AuthV4ValidatorAtModule,
+      contractAddress:
+        parameters[`${AuthV4ValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_AUTH_V4.unifiedAddress,
+      name: contractsInfo.VALIDATOR_AUTH_V4.name,
+      isProxy: true,
+    },
+    {
+      module: AuthV4_8_32ValidatorModule,
+      moduleAt: AuthV4_8_32ValidatorAtModule,
+      contractAddress:
+        parameters[`${AuthV4_8_32ValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_AUTH_V4_8_32.unifiedAddress,
+      name: contractsInfo.VALIDATOR_AUTH_V4_8_32.name,
+      isProxy: true,
+    },
+    {
+      module: CredentialAtomicQueryV4ValidatorModule,
+      moduleAt: CredentialAtomicQueryV4ValidatorAtModule,
+      contractAddress:
+        parameters[`${CredentialAtomicQueryV4ValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_V4.unifiedAddress,
+      name: contractsInfo.VALIDATOR_V4.name,
+      isProxy: true,
+    },
   ];
 
   for (const contract of contracts) {
@@ -259,12 +306,12 @@ async function main() {
       deploymentId: deploymentId,
     });
 
-    for (const authMethod of validator.authMethods) {
+    for (const { authMethod, params } of validator.authMethods) {
       if (!(await universalVerifier.authMethodExists(authMethod))) {
         const tx = await universalVerifier.setAuthMethod({
           authMethod: authMethod,
           validator: validatorDeployed.proxy.target,
-          params: "0x",
+          params: params,
         });
         await tx.wait();
         console.log(

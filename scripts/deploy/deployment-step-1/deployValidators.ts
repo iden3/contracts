@@ -17,8 +17,14 @@ import { CredentialAtomicQueryV3StableValidatorProxyModule } from "../../../igni
 import { LinkedMultiQueryStableValidatorProxyModule } from "../../../ignition/modules/linkedMultiQueryStableValidator";
 import { AuthV3ValidatorProxyModule } from "../../../ignition/modules/authV3Validator";
 import { AuthV3_8_32ValidatorProxyModule } from "../../../ignition/modules/authV3_8_32Validator";
+import { AuthV4ValidatorProxyModule } from "../../../ignition/modules/authV4Validator";
+import { AuthV4_8_32ValidatorProxyModule } from "../../../ignition/modules/authV4_8_32Validator";
+import { CredentialAtomicQueryV4ValidatorProxyModule } from "../../../ignition/modules/credentialAtomicQueryV4Validator";
 import {
   AuthV2ValidatorAtModule,
+  AuthV4ValidatorAtModule,
+  AuthV4_8_32ValidatorAtModule,
+  CredentialAtomicQueryV4ValidatorAtModule,
   AuthV3_8_32ValidatorAtModule,
   AuthV3ValidatorAtModule,
   CredentialAtomicQueryMTPV2ValidatorAtModule,
@@ -110,8 +116,8 @@ async function main() {
       name: contractsInfo.VALIDATOR_LINKED_MULTI_QUERY_STABLE.name,
       moduleAt: LinkedMultiQueryStableValidatorAtModule,
       contractAddress:
-        parameters[`${LinkedMultiQueryStableValidatorAtModule.id}`]
-          .proxyAddress || contractsInfo.VALIDATOR_LINKED_MULTI_QUERY_STABLE.unifiedAddress,
+        parameters[`${LinkedMultiQueryStableValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_LINKED_MULTI_QUERY_STABLE.unifiedAddress,
       verifierNames: [
         contractsInfo.GROTH16_VERIFIER_LINKED_MULTI_QUERY.name,
         contractsInfo.GROTH16_VERIFIER_LINKED_MULTI_QUERY_5.name,
@@ -122,6 +128,23 @@ async function main() {
         contractsInfo.GROTH16_VERIFIER_LINKED_MULTI_QUERY.verificationOpts,
         contractsInfo.GROTH16_VERIFIER_LINKED_MULTI_QUERY_5.verificationOpts,
         contractsInfo.GROTH16_VERIFIER_LINKED_MULTI_QUERY_3.verificationOpts,
+      ],
+    },
+    {
+      moduleFirstImplementation: CredentialAtomicQueryV4ValidatorProxyModule,
+      name: contractsInfo.VALIDATOR_V4.name,
+      moduleAt: CredentialAtomicQueryV4ValidatorAtModule,
+      contractAddress:
+        parameters[`${CredentialAtomicQueryV4ValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_V4.unifiedAddress,
+      verificationOpts: contractsInfo.VALIDATOR_V4.verificationOpts,
+      // The module returns its two verifiers under their own keys, not as groth16Verifier.
+      verifiers: [
+        { key: "groth16VerifierV4", info: contractsInfo.GROTH16_VERIFIER_V4 },
+        {
+          key: "groth16VerifierV4_16_16_64_16_32",
+          info: contractsInfo.GROTH16_VERIFIER_V4_16_16_64_16_32,
+        },
       ],
     },
   ];
@@ -159,6 +182,28 @@ async function main() {
       verifierNames: [contractsInfo.GROTH16_VERIFIER_AUTH_V3_8_32.name],
       verificationOpts: contractsInfo.VALIDATOR_AUTH_V3_8_32.verificationOpts,
       verifierVerificationOpts: [contractsInfo.GROTH16_VERIFIER_AUTH_V3_8_32.verificationOpts],
+    },
+    {
+      moduleFirstImplementation: AuthV4ValidatorProxyModule,
+      name: contractsInfo.VALIDATOR_AUTH_V4.name,
+      moduleAt: AuthV4ValidatorAtModule,
+      contractAddress:
+        parameters[`${AuthV4ValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_AUTH_V4.unifiedAddress,
+      verifierNames: [contractsInfo.GROTH16_VERIFIER_AUTH_V4.name],
+      verificationOpts: contractsInfo.VALIDATOR_AUTH_V4.verificationOpts,
+      verifierVerificationOpts: [contractsInfo.GROTH16_VERIFIER_AUTH_V4.verificationOpts],
+    },
+    {
+      moduleFirstImplementation: AuthV4_8_32ValidatorProxyModule,
+      name: contractsInfo.VALIDATOR_AUTH_V4_8_32.name,
+      moduleAt: AuthV4_8_32ValidatorAtModule,
+      contractAddress:
+        parameters[`${AuthV4_8_32ValidatorAtModule.id}`].proxyAddress ||
+        contractsInfo.VALIDATOR_AUTH_V4_8_32.unifiedAddress,
+      verifierNames: [contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.name],
+      verificationOpts: contractsInfo.VALIDATOR_AUTH_V4_8_32.verificationOpts,
+      verifierVerificationOpts: [contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.verificationOpts],
     },
     {
       moduleFirstImplementation: EthIdentityValidatorProxyModule,
@@ -242,6 +287,12 @@ async function main() {
         console.log(
           `${validatorContract.verifierNames[2]} deployed to: ${deployment.groth16VerifierLinkedMultiQuery3.target}`,
         );
+      }
+      const verifiers = "verifiers" in validatorContract ? validatorContract.verifiers : undefined;
+      for (const { key, info } of verifiers ?? []) {
+        parameters[info.name.concat("AtModule")] = { contractAddress: deployment[key].target };
+        console.log(`${info.name} deployed to: ${deployment[key].target}`);
+        await verifyContract(deployment[key].target, info.verificationOpts);
       }
       console.log(`${validatorContract.name} deployed to: ${deployment.proxy.target}`);
 
