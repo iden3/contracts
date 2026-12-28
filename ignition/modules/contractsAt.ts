@@ -101,6 +101,23 @@ export const UniversalVerifierAtModule = buildModule("UniversalVerifierAtModule"
   return { proxy, proxyAdmin };
 });
 
+export const UniversalVerifierV4NewImplementationAtModule = buildModule(
+  "UniversalVerifierV4NewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.UNIVERSAL_VERIFIER_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const UniversalVerifierV4AtModule = buildModule("UniversalVerifierV4AtModule", (m) => {
+  const proxyAddress = m.getParameter("proxyAddress");
+  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+  const proxy = m.contractAt(contractsInfo.UNIVERSAL_VERIFIER_V4.name, proxyAddress);
+  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+  return { proxy, proxyAdmin };
+});
+
 export const IdentityTreeStoreNewImplementationAtModule = buildModule(
   "IdentityTreeStoreNewImplementationAtModule",
   (m) => {

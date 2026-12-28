@@ -9,6 +9,9 @@
   "UniversalVerifierProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
+  "UniversalVerifierV4ProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
   "IdentityTreeStoreProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
@@ -110,6 +113,10 @@
   "UniversalVerifierAtModule": {
     "proxyAddress": "0x55743732c60abb7d7F53a00aFdE5021479b420F0",
     "proxyAdminAddress": "0xbce23E5e9c2181727037416E2292B7efB8663674"
+  },
+  "UniversalVerifierV4AtModule": {
+    "proxyAddress": "0x2cd10759d6E31B20353cce9E6De23A2b3962F381",
+    "proxyAdminAddress": "0x5062a1Bed562a12bae0Dc4D6f01A0d1657c4eC95"
   },
   "IdentityTreeStoreAtModule": {
     "proxyAddress": "0x8A38f3D19437f03c254F1CCDED0F161C507d8597",
