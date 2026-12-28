@@ -7,6 +7,19 @@ import { GenesisUtilsWrapperModule } from "../../ignition/modules/deployEverythi
 
 const { ignition } = await network.connect();
 
+async function deploy(module: any): Promise<any> {
+  const chainId = await getChainId();
+  const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
+
+  const parameters: any = {
+    CrossChainProofValidatorModule: { oracleSigningAddress },
+    StateProxyModule: { defaultIdType: "0x0112" },
+    IdentityExampleProxyModule: { defaultIdType: "0x0112" },
+  };
+
+  return ignition.deploy(module, { parameters });
+}
+
 describe("Next tests reproduce identity life cycle", function () {
   this.timeout(10000);
 
@@ -16,31 +29,10 @@ describe("Next tests reproduce identity life cycle", function () {
   let identityId;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { state, identityExample } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { state, identityExample } = await deploy(IdentityExampleModule);
 
     identity = identityExample;
-    const guWrpr = (
-      await ignition.deploy(GenesisUtilsWrapperModule, {
-        parameters: parameters,
-      })
-    ).genesisUtilsWrapper;
+    const guWrpr = (await deploy(GenesisUtilsWrapperModule)).genesisUtilsWrapper;
     identityId = await guWrpr.calcOnchainIdFromAddress(
       await state.getDefaultIdType(),
       await identity.getAddress(),
@@ -289,24 +281,7 @@ describe("Claims tree proofs", () => {
   let targetRoot;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { identityExample } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { identityExample } = await deploy(IdentityExampleModule);
 
     identity = identityExample;
   });
@@ -353,24 +328,7 @@ describe("Revocation tree proofs", () => {
   let targetRoot;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { identityExample } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { identityExample } = await deploy(IdentityExampleModule);
 
     identity = identityExample;
   });
@@ -418,24 +376,8 @@ describe("Root of roots tree proofs", () => {
   let latestRootOfRoots;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { identityExample, identityLib: identityLibContract } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { identityExample, identityLib: identityLibContract } =
+      await deploy(IdentityExampleModule);
 
     identity = identityExample;
     identityLib = identityLibContract;
@@ -502,24 +444,7 @@ describe("Compare historical roots with latest roots from tree", () => {
   let latestState;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { identityExample } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { identityExample } = await deploy(IdentityExampleModule);
 
     identity = identityExample;
   });
@@ -562,24 +487,7 @@ describe("Compare historical roots with latest roots from tree", () => {
   let historyClaimsTreeRoot, historyRevocationsTreeRoot, historyRootsTreeRoot;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { identityExample } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { identityExample } = await deploy(IdentityExampleModule);
 
     identity = identityExample;
   });
@@ -653,24 +561,7 @@ describe("Genesis state doens't have history of states", () => {
   let identity;
 
   before(async function () {
-    const chainId = await getChainId();
-    const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
-
-    const parameters: any = {
-      CrossChainProofValidatorModule: {
-        oracleSigningAddress: oracleSigningAddress,
-      },
-      StateProxyModule: {
-        defaultIdType: "0x0112",
-      },
-      IdentityExampleProxyModule: {
-        defaultIdType: "0x0112",
-      },
-    };
-
-    const { identityExample } = await ignition.deploy(IdentityExampleModule, {
-      parameters: parameters,
-    });
+    const { identityExample } = await deploy(IdentityExampleModule);
 
     identity = identityExample;
   });
