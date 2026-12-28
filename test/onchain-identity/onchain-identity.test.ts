@@ -66,7 +66,27 @@ async function identityReference(curve: PoseidonCurve) {
   };
 }
 
-describe("Next tests reproduce identity life cycle", function () {
+// Runs a block once per curve. A case that asserts no hash stays green with the BLS identity linked
+// to the BN254 Poseidon, so a second curve adds nothing to it: those are declared with itOnBn128.
+function describeEachCurve(
+  title: string,
+  block: (
+    this: Mocha.Suite,
+    curve: PoseidonCurve,
+    itOnBn128: (name: string, fn: Mocha.AsyncFunc) => void,
+  ) => void,
+) {
+  for (const { curve } of Object.values(CURVES)) {
+    const itOnBn128 = (name: string, fn: Mocha.AsyncFunc) => {
+      if (curve === "bn128") it(name, fn);
+    };
+    describe(`${title} (${curve})`, function () {
+      block.call(this, curve, itOnBn128);
+    });
+  }
+}
+
+describeEachCurve("Next tests reproduce identity life cycle", function (curve, itOnBn128) {
   this.timeout(10000);
 
   let identity;
@@ -77,24 +97,24 @@ describe("Next tests reproduce identity life cycle", function () {
   let reference;
 
   before(async function () {
-    const { identityExample, ...deployedStates } = await deploy(identityWithStatesModules.bn128);
+    const { identityExample, ...deployedStates } = await deploy(identityWithStatesModules[curve]);
 
     identity = identityExample;
     states = deployedStates;
-    reference = await identityReference("bn128");
+    reference = await identityReference(curve);
     const guWrpr = (await deploy(GenesisUtilsWrapperModule)).genesisUtilsWrapper;
     identityId = await guWrpr.calcOnchainIdFromAddress(
-      await states.bn128.getDefaultIdType(),
+      await states[curve].getDefaultIdType(),
       await identity.getAddress(),
     );
   });
 
   describe("create identity", function () {
-    it("deploy state and identity", async function () {
+    itOnBn128("deploy state and identity", async function () {
       expect(await identity.getIsOldStateGenesis()).to.be.equal(true);
     });
 
-    it("validate identity's id", async function () {
+    itOnBn128("validate identity's id", async function () {
       const id = await identity.getId();
       expect(id).to.be.equal(identityId);
     });
@@ -108,13 +128,13 @@ describe("Next tests reproduce identity life cycle", function () {
       initialRootOfRootsTreeRoot = await identity.getRootsTreeRoot();
     });
 
-    it("trees should be empty", async function () {
+    itOnBn128("trees should be empty", async function () {
       expect(initialClaimTreeRoot).be.equal(0);
       expect(initialRevocationTreeRoot).to.be.equal(0);
       expect(initialRootOfRootsTreeRoot).to.be.equal(0);
     });
 
-    it("last roots should be empty", async function () {
+    itOnBn128("last roots should be empty", async function () {
       const lastClaimTreeRoot = await identity.getLatestPublishedClaimsRoot();
       const lastRevocationTreeRoot = await identity.getLatestPublishedRevocationsRoot();
       const lastRootOfRootsTreeRoot = await identity.getLatestPublishedRootsRoot();
@@ -123,23 +143,29 @@ describe("Next tests reproduce identity life cycle", function () {
       expect(lastRevocationTreeRoot).to.be.equal(0);
       expect(lastRootOfRootsTreeRoot).to.be.equal(0);
     });
-    it("since the identity did not perform the transition - the isGenesis flag should be true", async function () {
-      const isOldStateGenesis = await identity.getIsOldStateGenesis();
-      expect(isOldStateGenesis).to.be.true;
-    });
-    it("latest identity state should be empty", async function () {
+    itOnBn128(
+      "since the identity did not perform the transition - the isGenesis flag should be true",
+      async function () {
+        const isOldStateGenesis = await identity.getIsOldStateGenesis();
+        expect(isOldStateGenesis).to.be.true;
+      },
+    );
+    itOnBn128("latest identity state should be empty", async function () {
       latestSavedState = await identity.getLatestPublishedState();
       expect(latestSavedState).to.be.equal(0);
     });
-    it("getClaimProofWithStateInfo should return non-existence proof", async function () {
+    itOnBn128("getClaimProofWithStateInfo should return non-existence proof", async function () {
       const proof = await identity.getClaimProofWithStateInfo(1);
       expect(proof[0].existence).to.be.false;
     });
-    it("getRevocationProofWithStateInfo should return non-existence proof", async function () {
-      const proof = await identity.getRevocationProofWithStateInfo(1);
-      expect(proof[0].existence).to.be.false;
-    });
-    it("getRootProofWithStateInfo should return non-existence proof", async function () {
+    itOnBn128(
+      "getRevocationProofWithStateInfo should return non-existence proof",
+      async function () {
+        const proof = await identity.getRevocationProofWithStateInfo(1);
+        expect(proof[0].existence).to.be.false;
+      },
+    );
+    itOnBn128("getRootProofWithStateInfo should return non-existence proof", async function () {
       const proof = await identity.getRootProofWithStateInfo(1);
       expect(proof[0].existence).to.be.false;
     });
@@ -165,7 +191,7 @@ describe("Next tests reproduce identity life cycle", function () {
       await reference.claims.add(1n, 2n);
     });
 
-    it("we should not have proof about claim existing but not published", async function () {
+    itOnBn128("we should not have proof about claim existing but not published", async function () {
       const proof = await identity.getClaimProof(1);
       expect(proof).to.be.not.null;
       expect(proof.existence).to.be.false;
@@ -177,7 +203,7 @@ describe("Next tests reproduce identity life cycle", function () {
       expect(afterInsertClaimTreeRoot).to.be.equal(reference.claims.root());
     });
 
-    it("another trees should be empty", async function () {
+    itOnBn128("another trees should be empty", async function () {
       const afterInsertRevocationTreeRoot = await identity.getRevocationsTreeRoot();
       const afterInsertRootOfRootsTreeRoot = await identity.getRootsTreeRoot();
 
@@ -185,7 +211,7 @@ describe("Next tests reproduce identity life cycle", function () {
       expect(afterInsertRootOfRootsTreeRoot).to.be.equal(initialRootOfRootsTreeRoot);
     });
 
-    it("latest roots should't be change", async function () {
+    itOnBn128("latest roots should't be change", async function () {
       const afterInsertLastClaimTreeRoot = await identity.getLatestPublishedClaimsRoot();
       const afterInsertLastRevocationTreeRoot = await identity.getLatestPublishedRevocationsRoot();
       const afterInsertLastRootOfRootsTreeRoot = await identity.getLatestPublishedRootsRoot();
@@ -227,7 +253,7 @@ describe("Next tests reproduce identity life cycle", function () {
       expect(afterTransitionClaimTreeRoot).to.be.not.equal(beforeTransitionClaimTreeRoot);
       expect(afterTransitionClaimTreeRoot).to.be.equal(reference.claims.root());
     });
-    it("Revocation root should be empty", async function () {
+    itOnBn128("Revocation root should be empty", async function () {
       const afterTransitionRevocationTreeRoot = await identity.getLatestPublishedRevocationsRoot();
       expect(afterTransitionRevocationTreeRoot).to.be.equal(0);
       expect(afterTransitionRevocationTreeRoot).to.be.equal(beforeTransitionRevocationTreeRoot);
@@ -268,7 +294,7 @@ describe("Next tests reproduce identity life cycle", function () {
     });
 
     it("should publish the state to the State of its curve only", async function () {
-      const { bn128: ownState, ...otherStates } = states;
+      const { [curve]: ownState, ...otherStates } = states;
 
       const published = await ownState.getStateInfoById(identityId);
       expect(published.state).to.be.equal(reference.stateInfo().state);
@@ -298,13 +324,13 @@ describe("Next tests reproduce identity life cycle", function () {
       expect(await identity.getRevocationsTreeRoot()).to.be.equal(reference.revocations.root());
     });
 
-    it("transit of revocation tree shouldn't update root of roots tree", async function () {
+    itOnBn128("transit of revocation tree shouldn't update root of roots tree", async function () {
       const beforeRevocationRootOfRootsTreeRoot =
         await identity.getLatestPublishedRevocationsRoot();
       expect(beforeRevocationRootOfRootsTreeRoot).to.be.equal(beforeRevocationRevocationTreeRoot);
     });
 
-    it("Root of Roots and Claims Root should be changed", async function () {
+    itOnBn128("Root of Roots and Claims Root should be changed", async function () {
       const afterRevocationClaimTreeRoot = await identity.getLatestPublishedClaimsRoot();
       const afterRevocationRootOfRootsTreeRoot = await identity.getLatestPublishedRootsRoot();
 
@@ -354,16 +380,16 @@ describe("Next tests reproduce identity life cycle", function () {
   });
 });
 
-describe("Claims tree proofs", () => {
+describeEachCurve("Claims tree proofs", (curve) => {
   let identity;
   let targetRoot;
   let reference;
 
   before(async function () {
-    const { identityExample } = await deploy(IdentityExampleModule);
+    const { identityExample } = await deploy(identityExampleModules[curve]);
 
     identity = identityExample;
-    reference = await identityReference("bn128");
+    reference = await identityReference(curve);
   });
 
   it("Insert new claim and generate proof", async function () {
@@ -419,16 +445,16 @@ describe("Claims tree proofs", () => {
   });
 });
 
-describe("Revocation tree proofs", () => {
+describeEachCurve("Revocation tree proofs", (curve) => {
   let identity;
   let targetRoot;
   let reference;
 
   before(async function () {
-    const { identityExample } = await deploy(IdentityExampleModule);
+    const { identityExample } = await deploy(identityExampleModules[curve]);
 
     identity = identityExample;
-    reference = await identityReference("bn128");
+    reference = await identityReference(curve);
   });
 
   it("Insert new record to revocation tree and generate proof", async function () {
@@ -472,19 +498,20 @@ describe("Revocation tree proofs", () => {
   });
 });
 
-describe("Root of roots tree proofs", () => {
+describeEachCurve("Root of roots tree proofs", (curve, itOnBn128) => {
   let identity;
   let identityLib;
   let latestRootOfRoots;
   let reference;
 
   before(async function () {
-    const { identityExample, identityLib: identityLibContract } =
-      await deploy(IdentityExampleModule);
+    const { identityExample, identityLib: identityLibContract } = await deploy(
+      identityExampleModules[curve],
+    );
 
     identity = identityExample;
     identityLib = identityLibContract;
-    reference = await identityReference("bn128");
+    reference = await identityReference(curve);
   });
 
   describe("Insert two claims and make transtion state", () => {
@@ -504,7 +531,7 @@ describe("Root of roots tree proofs", () => {
   });
 
   describe("Insert claim with existence hashIndex", () => {
-    it("Should revert with claim already exists", async function () {
+    itOnBn128("Should revert with claim already exists", async function () {
       await expect(identity.addClaimHash(1, 4))
         .to.revertedWithCustomError(identityLib, "ClaimAlreadyExists")
         .withArgs(1);
@@ -561,13 +588,13 @@ describe("Root of roots tree proofs", () => {
   });
 });
 
-describe("Compare historical roots with latest roots from tree", () => {
+describeEachCurve("Compare historical roots with latest roots from tree", (curve) => {
   let identity;
   let latestState;
   let reference;
 
   before(async function () {
-    const { identityExample } = await deploy(IdentityExampleModule);
+    const { identityExample } = await deploy(identityExampleModules[curve]);
 
     identity = identityExample;
   });
@@ -581,7 +608,7 @@ describe("Compare historical roots with latest roots from tree", () => {
 
       latestState = await identity.getLatestPublishedState();
 
-      reference = await identityReference("bn128");
+      reference = await identityReference(curve);
       await reference.claims.add(1n, 2n);
       await reference.claims.add(2n, 2n);
       await reference.revocations.add(1n, 0n);
@@ -614,13 +641,13 @@ describe("Compare historical roots with latest roots from tree", () => {
   });
 });
 
-describe("Compare historical roots with latest roots from tree", () => {
+describeEachCurve("Compare historical roots with latest roots from tree", (curve) => {
   let identity, prevState;
   let historyClaimsTreeRoot, historyRevocationsTreeRoot, historyRootsTreeRoot;
   let reference, prevStateInfo;
 
   before(async function () {
-    const { identityExample } = await deploy(IdentityExampleModule);
+    const { identityExample } = await deploy(identityExampleModules[curve]);
 
     identity = identityExample;
   });
@@ -632,7 +659,7 @@ describe("Compare historical roots with latest roots from tree", () => {
       await identity.transitState();
       prevState = await identity.getLatestPublishedState();
 
-      reference = await identityReference("bn128");
+      reference = await identityReference(curve);
       await reference.claims.add(1n, 2n);
       await reference.revocations.add(1n, 0n);
       await reference.recordClaimsRoot();
