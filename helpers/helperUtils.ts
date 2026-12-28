@@ -260,6 +260,44 @@ export async function writeDeploymentParameters(parameters: any): Promise<void> 
   });
 }
 
+/**
+ * Whitelists the V4 request validator and registers the auth methods on a UniversalVerifierV4.
+ * Skips what is already there, so a second run changes nothing.
+ */
+export async function linkUniversalVerifierV4(
+  verifier: any,
+  validators: {
+    credentialAtomicQueryV4: string;
+    authV4: string;
+    authV4_8_32: string;
+    ethIdentity: string;
+  },
+): Promise<void> {
+  if (await verifier.isWhitelistedValidator(validators.credentialAtomicQueryV4)) {
+    console.log(`${validators.credentialAtomicQueryV4} already whitelisted`);
+  } else {
+    await (await verifier.addValidatorToWhitelist(validators.credentialAtomicQueryV4)).wait();
+    console.log(`${validators.credentialAtomicQueryV4} added to whitelisted validators`);
+  }
+
+  // UniversalVerifierV4 binds the auth challenge to the sender by these authV4 names.
+  const authMethods = [
+    ["authV4", validators.authV4],
+    ["authV4-8-32", validators.authV4_8_32],
+    ["ethIdentity", validators.ethIdentity],
+    // Never called: the request validator authenticates the sender itself.
+    ["embeddedAuth", await verifier.getAddress()],
+  ];
+  for (const [authMethod, validator] of authMethods) {
+    if (await verifier.authMethodExists(authMethod)) {
+      console.log(`authMethod ${authMethod} already added`);
+    } else {
+      await (await verifier.setAuthMethod({ authMethod, validator, params: "0x" })).wait();
+      console.log(`authMethod ${authMethod} added with validator ${validator}`);
+    }
+  }
+}
+
 export class Logger {
   static error(message: string) {
     console.log(`\x1b[31m[𐄂] \x1b[0m${message}`);

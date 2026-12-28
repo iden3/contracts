@@ -6,7 +6,7 @@ import {
 } from "../../../helpers/constants";
 import StateModule from "./state";
 
-const VerifierLibModule = buildModule("VerifierLibModule", (m) => {
+export const VerifierLibModule = buildModule("VerifierLibModule", (m) => {
   const verifierLib = m.contract(contractsInfo.VERIFIER_LIB.name);
   return { verifierLib };
 });
