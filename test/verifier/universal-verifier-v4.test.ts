@@ -296,19 +296,9 @@ describe("Universal Verifier V4 tests", function () {
         verifierLib: m.useModule(VerifierLibModule).verifierLib,
         verifierLibV4: m.useModule(UniversalVerifierV4FinalImplementationModule).verifierLib,
       }));
-      const { stateBls } = await fixture();
+      await fixture();
 
-      const { verifierLib, verifierLibV4 } = await ignition.deploy(BothVerifierLibsModule, {
-        parameters: {
-          StateBlsAtModule: {
-            proxyAddress: stateBls.target as string,
-            proxyAdminAddress: ethers.getCreateAddress({
-              from: stateBls.target as string,
-              nonce: 1,
-            }),
-          },
-        },
-      });
+      const { verifierLib, verifierLibV4 } = await ignition.deploy(BothVerifierLibsModule);
 
       expect(verifierLibV4.target).to.not.equal(verifierLib.target);
     });

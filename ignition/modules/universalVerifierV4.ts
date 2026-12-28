@@ -42,10 +42,12 @@ export const UniversalVerifierV4FinalImplementationModule = buildModule(
   "UniversalVerifierV4FinalImplementationModule",
   (m) => {
     // Its own library, not VerifierLibModule: chain journals record an older VerifierLib under that
-    // id, and Ignition reuses a recorded deployment without comparing bytecode.
+    // id, and Ignition reuses a recorded deployment without comparing bytecode. Deploy this module
+    // with the basic strategy: under create2 it collides with any identical VerifierLib.
     const verifierLib = m.contract(contractsInfo.VERIFIER_LIB.name);
-    const state = m.useModule(StateBlsAtModule).proxy;
 
+    // No StateBls here: step 1 runs before StateBls has to exist, and recording its address now
+    // would clash with a later deployment of StateBls at another address.
     const newImplementation = m.contract(contractsInfo.UNIVERSAL_VERIFIER_V4.name, [], {
       libraries: {
         VerifierLib: verifierLib,
@@ -53,7 +55,6 @@ export const UniversalVerifierV4FinalImplementationModule = buildModule(
     });
     return {
       verifierLib,
-      state,
       newImplementation,
     };
   },
@@ -62,13 +63,12 @@ export const UniversalVerifierV4FinalImplementationModule = buildModule(
 export const UniversalVerifierV4ProxyModule = buildModule("UniversalVerifierV4ProxyModule", (m) => {
   const { proxy, proxyAdmin } = m.useModule(UniversalVerifierV4ProxyFirstImplementationModule);
 
-  const { verifierLib, state, newImplementation } = m.useModule(
+  const { verifierLib, newImplementation } = m.useModule(
     UniversalVerifierV4FinalImplementationModule,
   );
 
   return {
     verifierLib,
-    state,
     newImplementation,
     proxyAdmin,
     proxy,
