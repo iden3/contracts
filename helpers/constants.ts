@@ -552,6 +552,11 @@ export const contractsInfo = Object.freeze({
     unifiedAddress: "",
     create2Calldata: "",
   },
+  POSEIDON_BLS_4: {
+    name: "PoseidonBlsUnit4L",
+    unifiedAddress: "",
+    create2Calldata: "",
+  },
   GROTH16_VERIFIER_STATE_TRANSITION: {
     name: "Groth16VerifierStateTransition",
     unifiedAddress: "",
