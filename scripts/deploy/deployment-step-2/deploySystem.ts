@@ -186,7 +186,8 @@ async function main() {
       module: VCPaymentModule,
       moduleAt: VCPaymentAtModule,
       contractAddress:
-        parameters[`${VCPaymentAtModule.id}`].proxyAddress || contractsInfo.VC_PAYMENT.unifiedAddress,
+        parameters[`${VCPaymentAtModule.id}`].proxyAddress ||
+        contractsInfo.VC_PAYMENT.unifiedAddress,
       name: contractsInfo.VC_PAYMENT.name,
       isProxy: true,
     },
@@ -194,7 +195,8 @@ async function main() {
       module: MCPaymentModule,
       moduleAt: MCPaymentAtModule,
       contractAddress:
-        parameters[`${MCPaymentAtModule.id}`].proxyAddress || contractsInfo.MC_PAYMENT.unifiedAddress,
+        parameters[`${MCPaymentAtModule.id}`].proxyAddress ||
+        contractsInfo.MC_PAYMENT.unifiedAddress,
       name: contractsInfo.MC_PAYMENT.name,
       isProxy: true,
     },
@@ -259,12 +261,12 @@ async function main() {
       deploymentId: deploymentId,
     });
 
-    for (const authMethod of validator.authMethods) {
+    for (const { authMethod, params } of validator.authMethods) {
       if (!(await universalVerifier.authMethodExists(authMethod))) {
         const tx = await universalVerifier.setAuthMethod({
           authMethod: authMethod,
           validator: validatorDeployed.proxy.target,
-          params: "0x",
+          params: params,
         });
         await tx.wait();
         console.log(
