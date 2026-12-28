@@ -28,6 +28,10 @@ const VERIFIER_TYPES = ["v4_16_16_64_16_32", "v4"] as const;
 // Set only to run off a local node, where the throwaway accounts hold real native token
 const FUND_AMOUNT = process.env.CHECK_FUND_AMOUNT;
 
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
+
+const isLocal = (rpcUrl: string) => LOCAL_HOSTS.includes(new URL(rpcUrl).hostname);
+
 // The URL of the network given on the command line. It has to come from here rather than from
 // testVerifier's chain-id switch, which reads a *_RPC_URL from .env: against a fork of a public
 // chain that switch returns the public chain, and the check would silently run on the wrong one.
@@ -36,7 +40,7 @@ async function getRpcUrl() {
     throw new Error(`--network ${networkName} is not an http network. Use --network localhost.`);
   }
   const rpcUrl = await networkConfig.url.getUrl();
-  if (!["localhost", "127.0.0.1"].includes(new URL(rpcUrl).hostname) && !FUND_AMOUNT) {
+  if (!isLocal(rpcUrl) && !FUND_AMOUNT) {
     throw new Error(
       `${networkName} is not a local node. This script sets requests on the live verifier and ` +
         `funds throwaway accounts. Set CHECK_FUND_AMOUNT to the native amount each may hold ` +
@@ -44,6 +48,48 @@ async function getRpcUrl() {
     );
   }
   return rpcUrl;
+}
+
+// A forked node starts at the forked block's timestamp and then advances only as blocks are mined,
+// so it falls behind the wall clock that stamps a proof, and the validator rejects the proof as
+// ProofGeneratedInTheFutureIsNotValid. Levelling the clock is not enough, because the next proof is
+// stamped later still: the node has to run ahead, by enough to cover the rest of the run. How far
+// that is comes from the validator itself, below.
+async function putNodeClockAhead(validator: Contract) {
+  // How far ahead to go, measured here rather than fixed: half of the shortest window the deployed
+  // validator allows between a timestamp it is given and the current block. Being ahead is what
+  // makes a proof valid, and being too far ahead is what makes one expire, so half splits the two.
+  const windows = await Promise.all([
+    validator.getProofExpirationTimeout(),
+    validator.getRevocationStateExpirationTimeout(),
+    validator.getGISTRootExpirationTimeout(),
+  ]);
+  const shortest = Math.min(...windows.map(Number));
+  const margin = Math.floor(shortest / 2);
+
+  const nodeClock = async () => Number((await ethers.provider.getBlock("latest"))!.timestamp);
+  const aheadBy = async () => (await nodeClock()) - Math.floor(Date.now() / 1000);
+
+  const before = await aheadBy();
+  if (before < margin) {
+    await ethers.provider.send("evm_increaseTime", [margin - before]);
+    await ethers.provider.send("evm_mine", []);
+  }
+
+  // Read it back. evm_increaseTime does not always leave a lasting offset, and a clock that is
+  // still behind fails much later as ProofGeneratedInTheFutureIsNotValid, which says nothing.
+  const after = await aheadBy();
+  if (after < 0) {
+    throw new Error(
+      `The node clock is ${-after}s behind real time and evm_increaseTime did not move it far ` +
+        `enough. A proof is stamped with real time, so the validator would reject it as generated ` +
+        `in the future. Restart the node, or move its clock forward by hand.`,
+    );
+  }
+  console.log(
+    `Node clock is ${after}s ahead of real time, within the validator's shortest ` +
+      `window of ${shortest}s.`,
+  );
 }
 
 // A new account per run, funded by the node: no private key is needed and no earlier proof is reused
@@ -150,6 +196,10 @@ async function main() {
     verifierAddress,
   );
   const validator = await ethers.getContractAt(contractsInfo.VALIDATOR_V4.name, validatorAddress);
+
+  if (isLocal(rpcUrl)) {
+    await putNodeClockAhead(validator);
+  }
 
   for (const verifierType of VERIFIER_TYPES) {
     await testVerification(verifier, validator, rpcUrl, verifierType);
