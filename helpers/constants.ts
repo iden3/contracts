@@ -190,6 +190,22 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  UNIVERSAL_VERIFIER_V4: {
+    name: "UniversalVerifierV4",
+    version: "3.1.0",
+    unifiedAddress: "0x2cd10759d6E31B20353cce9E6De23A2b3962F381",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.UniversalVerifierV4")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.UniversalVerifierV4")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
   STATE: {
     name: "State",
     version: "2.6.3",

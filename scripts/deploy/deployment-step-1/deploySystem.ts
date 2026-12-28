@@ -25,6 +25,10 @@ import {
 } from "../../../ignition";
 import { StateBlsProxyModule, StateProxyModule } from "../../../ignition/modules/state";
 import { UniversalVerifierProxyModule } from "../../../ignition/modules/universalVerifier";
+import {
+  UniversalVerifierV4FinalImplementationModule,
+  UniversalVerifierV4ProxyModule,
+} from "../../../ignition/modules/universalVerifierV4";
 import { IdentityTreeStoreProxyModule } from "../../../ignition/modules/identityTreeStore";
 import { CredentialAtomicQueryMTPV2ValidatorProxyModule } from "../../../ignition/modules/credentialAtomicQueryMTPV2Validator";
 import { CredentialAtomicQuerySigV2ValidatorProxyModule } from "../../../ignition/modules/credentialAtomicQuerySigV2Validator";
@@ -62,6 +66,7 @@ import {
   AuthV4_8_32ValidatorAtModule,
   CredentialAtomicQueryV4ValidatorAtModule,
   UniversalVerifierAtModule,
+  UniversalVerifierV4AtModule,
   VCPaymentAtModule,
 } from "../../../ignition/modules/contractsAt";
 import { network } from "hardhat";
@@ -418,6 +423,18 @@ async function main() {
         },
       ],
     },
+    {
+      // Only the proxy needs a unified address. See the module for why this one is "basic".
+      basicModule: UniversalVerifierV4FinalImplementationModule,
+      module: UniversalVerifierV4ProxyModule,
+      moduleAt: UniversalVerifierV4AtModule,
+      contractAddress:
+        parameters[`${UniversalVerifierV4AtModule.id}`].proxyAddress ||
+        contractsInfo.UNIVERSAL_VERIFIER_V4.unifiedAddress,
+      name: contractsInfo.UNIVERSAL_VERIFIER_V4.name,
+      isProxy: true,
+      verificationOpts: contractsInfo.UNIVERSAL_VERIFIER_V4.verificationOpts,
+    },
   ];
 
   for (const contract of contracts) {
@@ -446,6 +463,14 @@ async function main() {
         };
 
     if (!(await isContract(contract.contractAddress))) {
+      if (contract.basicModule) {
+        await ignition.deploy(contract.basicModule, {
+          strategy: "basic",
+          defaultSender: await signer.getAddress(),
+          parameters: parameters,
+          deploymentId: deploymentId,
+        });
+      }
       const deployedContract: any = await ignition.deploy(contract.module, {
         strategy: deployStrategy,
         defaultSender: await signer.getAddress(),
@@ -477,6 +502,14 @@ async function main() {
         parameters["VerifierLibAtModule"] = {
           contractAddress: deployedContract.verifierLib.target,
         };
+        await verifyContract(deployedContract.verifierLib.target, {
+          constructorArgsImplementation: [],
+          libraries: {},
+        });
+      }
+
+      // UniversalVerifierV4 has its own VerifierLib. VerifierLibAtModule names UniversalVerifier's.
+      if (contract.name == contractsInfo.UNIVERSAL_VERIFIER_V4.name) {
         await verifyContract(deployedContract.verifierLib.target, {
           constructorArgsImplementation: [],
           libraries: {},

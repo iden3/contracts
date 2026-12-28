@@ -1,7 +1,12 @@
 import { contractsInfo } from "../../../helpers/constants";
-import { getConfig, getDeploymentParameters } from "../../../helpers/helperUtils";
+import {
+  getConfig,
+  getDeploymentParameters,
+  linkUniversalVerifierV4,
+} from "../../../helpers/helperUtils";
 import StateModule, { StateBlsModule } from "../../../ignition/modules/state";
 import UniversalVerifierModule from "../../../ignition/modules/universalVerifier";
+import UniversalVerifierV4Module from "../../../ignition/modules/universalVerifierV4";
 import IdentityTreeStoreModule from "../../../ignition/modules/identityTreeStore";
 import CredentialAtomicQueryMTPV2ValidatorModule from "../../../ignition/modules/credentialAtomicQueryMTPV2Validator";
 import CredentialAtomicQuerySigV2ValidatorModule from "../../../ignition/modules/credentialAtomicQuerySigV2Validator";
@@ -29,6 +34,7 @@ import {
   AuthV4_8_32ValidatorAtModule,
   CredentialAtomicQueryV4ValidatorAtModule,
   UniversalVerifierAtModule,
+  UniversalVerifierV4AtModule,
   VCPaymentAtModule,
 } from "../../../ignition/modules/contractsAt";
 import MCPaymentModule from "../../../ignition/modules/mcPayment";
@@ -209,9 +215,9 @@ async function main() {
     },
     ...requestValidators,
     ...authValidators,
-    // BLS12-381 stack. It is not wired into the UniversalVerifier: that binds an auth challenge to
-    // the sender only for authV2, authV3 and authV3-8-32, so anyone could replay an authV4 proof,
-    // and it hands cross-chain proofs to the BN254 State.
+    // BLS12-381 stack. It goes into UniversalVerifierV4, not UniversalVerifier: that one binds an
+    // auth challenge to the sender only for authV2, authV3 and authV3-8-32, so anyone could replay
+    // an authV4 proof, and it hands cross-chain proofs to the BN254 State.
     {
       module: StateBlsModule,
       moduleAt: StateBlsAtModule,
@@ -245,6 +251,15 @@ async function main() {
         parameters[`${CredentialAtomicQueryV4ValidatorAtModule.id}`].proxyAddress ||
         contractsInfo.VALIDATOR_V4.unifiedAddress,
       name: contractsInfo.VALIDATOR_V4.name,
+      isProxy: true,
+    },
+    {
+      module: UniversalVerifierV4Module,
+      moduleAt: UniversalVerifierV4AtModule,
+      contractAddress:
+        parameters[`${UniversalVerifierV4AtModule.id}`].proxyAddress ||
+        contractsInfo.UNIVERSAL_VERIFIER_V4.unifiedAddress,
+      name: contractsInfo.UNIVERSAL_VERIFIER_V4.name,
       isProxy: true,
     },
   ];
@@ -337,6 +352,23 @@ async function main() {
   } else {
     console.log(`${authMethodEmbeddedAuth} already added to auth methods`);
   }
+
+  async function proxyAt(module: any): Promise<any> {
+    const { proxy } = await ignition.deploy(module, {
+      strategy: deployStrategy,
+      defaultSender: await signer.getAddress(),
+      parameters: parameters,
+      deploymentId: deploymentId,
+    });
+    return proxy;
+  }
+
+  await linkUniversalVerifierV4(await proxyAt(UniversalVerifierV4AtModule), {
+    credentialAtomicQueryV4: (await proxyAt(CredentialAtomicQueryV4ValidatorAtModule)).target,
+    authV4: (await proxyAt(AuthV4ValidatorAtModule)).target,
+    authV4_8_32: (await proxyAt(AuthV4_8_32ValidatorAtModule)).target,
+    ethIdentity: (await proxyAt(EthIdentityValidatorAtModule)).target,
+  });
 }
 
 main()

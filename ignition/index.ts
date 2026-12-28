@@ -12,4 +12,5 @@ export * from "./modules/linkedMultiQueryStableValidator";
 export * from "./modules/mcPayment";
 export * from "./modules/state";
 export * from "./modules/universalVerifier";
+export * from "./modules/universalVerifierV4";
 export * from "./modules/vcPayment";

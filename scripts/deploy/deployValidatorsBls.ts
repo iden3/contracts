@@ -1,4 +1,5 @@
 import {
+  checkStateBlsDeployed,
   getConfig,
   getDeploymentParameters,
   verifyContract,
@@ -17,17 +18,6 @@ import CredentialAtomicQueryV4ValidatorModule, {
 import { network } from "hardhat";
 
 const { ethers, ignition } = await network.connect();
-
-// The validators only store the StateBls address, so initialize accepts any address. The params
-// files can name the StateBls address before anything is deployed there.
-async function checkStateBlsDeployed(address: string) {
-  const stateBls = await ethers.getContractAt(contractsInfo.STATE_BLS.name, address);
-  try {
-    await stateBls.getVerifierBls();
-  } catch (error) {
-    throw new Error(`No StateBls at ${address}. Run deployStateBls.ts first.`, { cause: error });
-  }
-}
 
 async function main() {
   const config = getConfig();
