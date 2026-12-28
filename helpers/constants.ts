@@ -539,22 +539,22 @@ export const contractsInfo = Object.freeze({
   },
   POSEIDON_BLS_1: {
     name: "PoseidonBlsUnit1L",
-    unifiedAddress: "",
+    unifiedAddress: "0x286914766BFd4584e77793A6960235C127687D61",
     create2Calldata: "",
   },
   POSEIDON_BLS_2: {
     name: "PoseidonBlsUnit2L",
-    unifiedAddress: "",
+    unifiedAddress: "0x5C6aF9f51b88F4C8A5ec6d49fC590E3a5F8C8a15",
     create2Calldata: "",
   },
   POSEIDON_BLS_3: {
     name: "PoseidonBlsUnit3L",
-    unifiedAddress: "",
+    unifiedAddress: "0x437eC077d2E162C0ed96C35e93EA62e186b38200",
     create2Calldata: "",
   },
   POSEIDON_BLS_4: {
     name: "PoseidonBlsUnit4L",
-    unifiedAddress: "",
+    unifiedAddress: "0x0d1F43Ab8F212E3444313C6a7004575485307529",
     create2Calldata: "",
   },
   GROTH16_VERIFIER_STATE_TRANSITION: {
@@ -570,7 +570,7 @@ export const contractsInfo = Object.freeze({
   },
   GROTH16_VERIFIER_STATE_TRANSITION_V4: {
     name: "Groth16VerifierStateTransitionV4",
-    unifiedAddress: "",
+    unifiedAddress: "0xc3c98a4B2A21A220a278fe9a34E212ceA55654ea",
     create2Calldata: "",
     verificationOpts: {
       contract:
@@ -636,7 +636,7 @@ export const contractsInfo = Object.freeze({
   },
   GROTH16_VERIFIER_V4: {
     name: "Groth16VerifierCredentialAtomicQueryV4OnChainWrapper",
-    unifiedAddress: "",
+    unifiedAddress: "0x4939CAf256e3D3B7DDfDEa9477265f3680C6C325",
     create2Calldata: "",
     verificationOpts: {
       contract:
@@ -647,7 +647,7 @@ export const contractsInfo = Object.freeze({
   },
   GROTH16_VERIFIER_V4_16_16_64_16_32: {
     name: "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper",
-    unifiedAddress: "",
+    unifiedAddress: "0x3C5085e56E7a2c045F6966964E7a1E5ddF28f850",
     create2Calldata: "",
     verificationOpts: {
       contract:
@@ -735,7 +735,7 @@ export const contractsInfo = Object.freeze({
   },
   GROTH16_VERIFIER_AUTH_V4: {
     name: "Groth16VerifierAuthV4Wrapper",
-    unifiedAddress: "",
+    unifiedAddress: "0xA26F3a39705a5B945336dde24A0D76943fB774B9",
     create2Calldata: "",
     verificationOpts: {
       contract:
@@ -746,7 +746,7 @@ export const contractsInfo = Object.freeze({
   },
   GROTH16_VERIFIER_AUTH_V4_8_32: {
     name: "Groth16VerifierAuthV4_8_32Wrapper",
-    unifiedAddress: "",
+    unifiedAddress: "0x95C411de71225183Ed9Ffb61B6f962196c493f5E",
     create2Calldata: "",
     verificationOpts: {
       contract:
