@@ -260,6 +260,17 @@ export async function writeDeploymentParameters(parameters: any): Promise<void> 
   });
 }
 
+// The V4 contracts only store the StateBls address, so initialize accepts any address. The params
+// files can name the StateBls address before anything is deployed there.
+export async function checkStateBlsDeployed(address: string) {
+  const stateBls = await ethers.getContractAt(contractsInfo.STATE_BLS.name, address);
+  try {
+    await stateBls.getVerifierBls();
+  } catch (error) {
+    throw new Error(`No StateBls at ${address}. Run deployStateBls.ts first.`, { cause: error });
+  }
+}
+
 /**
  * Whitelists the V4 request validator and registers the auth methods on a UniversalVerifierV4.
  * Skips what is already there, so a second run changes nothing.
@@ -273,6 +284,13 @@ export async function linkUniversalVerifierV4(
     ethIdentity: string;
   },
 ): Promise<void> {
+  // setAuthMethod takes any address and there is no way to change it afterwards.
+  for (const address of Object.values(validators)) {
+    if (!(await isContract(address, verifier.runner.provider))) {
+      throw new Error(`No validator deployed at ${address}. Deploy the validators first.`);
+    }
+  }
+
   if (await verifier.isWhitelistedValidator(validators.credentialAtomicQueryV4)) {
     console.log(`${validators.credentialAtomicQueryV4} already whitelisted`);
   } else {

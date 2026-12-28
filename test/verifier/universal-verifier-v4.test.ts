@@ -304,7 +304,8 @@ describe("Universal Verifier V4 tests", function () {
     });
 
     it("upgrades the proxy to a UniversalVerifierV4 that reads StateBls", async () => {
-      const { stateBls, owner } = await fixture();
+      const contracts = await fixture();
+      const { stateBls, owner } = contracts;
       const { create2AddressAnchor } = await ignition.deploy(Create2AddressAnchorModule);
       const parameters: any = {
         Create2AddressAnchorAtModule: { contractAddress: create2AddressAnchor.target },
@@ -336,6 +337,22 @@ describe("Universal Verifier V4 tests", function () {
       expect(await universalVerifier.version()).to.equal(
         contractsInfo.UNIVERSAL_VERIFIER_V4.version,
       );
+
+      // An auth method's validator can't be changed, so a missing one must stop the whole linking.
+      await expect(
+        linkUniversalVerifierV4(universalVerifier, {
+          credentialAtomicQueryV4: contracts.credentialAtomicQueryV4Validator.target as string,
+          authV4: contracts.authV4Validator.target as string,
+          authV4_8_32: contracts.authV4_8_32Validator.target as string,
+          ethIdentity: ethers.Wallet.createRandom().address,
+        }),
+      ).to.be.rejectedWith("No validator deployed at");
+      expect(
+        await universalVerifier.isWhitelistedValidator(
+          contracts.credentialAtomicQueryV4Validator.target,
+        ),
+      ).to.be.false;
+      expect(await universalVerifier.authMethodExists("authV4")).to.be.false;
     });
   });
 });
