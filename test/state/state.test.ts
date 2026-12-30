@@ -47,8 +47,6 @@ describe("State transition with real groth16 verifier", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -150,8 +148,6 @@ describe("State transition negative cases", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -272,8 +268,6 @@ describe("StateInfo history", function () {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -331,8 +325,6 @@ describe("GIST proofs", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -427,8 +419,6 @@ describe("GIST root history", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -522,8 +512,6 @@ describe("Set Verifier", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {
@@ -574,8 +562,6 @@ describe("Check replacedAt timestamp expirations", () => {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {

@@ -1,15 +1,13 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { contractsInfo } from "../../../helpers/constants";
+import { buildStateTransitionVerifierModule, mapCurves } from "../curves";
 
-export const Groth16VerifierStateTransitionModule = buildModule(
-  "Groth16VerifierStateTransitionModule",
-  (m) => {
-    const groth16VerifierStateTransition = m.contract(
-      contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION.name,
-    );
-    return { groth16VerifierStateTransition };
-  },
-);
+export const stateTransitionVerifierModules = mapCurves(buildStateTransitionVerifierModule);
+
+export const {
+  bn128: Groth16VerifierStateTransitionModule,
+  bls12381: Groth16VerifierStateTransitionV4Module,
+} = stateTransitionVerifierModules;
 
 export const Groth16VerifierMTPModule = buildModule("Groth16VerifierMTPModule", (m) => {
   const groth16VerifierMTP = m.contract(contractsInfo.GROTH16_VERIFIER_MTP.name);
@@ -38,6 +36,24 @@ export const Groth16VerifierV3Stable_16_16_64_16_32Module = buildModule(
       contractsInfo.GROTH16_VERIFIER_V3_STABLE_16_16_64_16_32.name,
     );
     return { groth16VerifierV3Stable_16_16_64_16_32 };
+  },
+);
+
+export const Groth16VerifierCredentialAtomicQueryV4OnChainModule = buildModule(
+  "Groth16VerifierCredentialAtomicQueryV4OnChainModule",
+  (m) => {
+    const groth16VerifierV4 = m.contract(contractsInfo.GROTH16_VERIFIER_V4.name);
+    return { groth16VerifierV4 };
+  },
+);
+
+export const Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Module = buildModule(
+  "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Module",
+  (m) => {
+    const groth16VerifierV4_16_16_64_16_32 = m.contract(
+      contractsInfo.GROTH16_VERIFIER_V4_16_16_64_16_32.name,
+    );
+    return { groth16VerifierV4_16_16_64_16_32 };
   },
 );
 
@@ -96,5 +112,18 @@ export const Groth16VerifierAuthV3_8_32Module = buildModule(
   (m) => {
     const groth16VerifierAuthV3_8_32 = m.contract(contractsInfo.GROTH16_VERIFIER_AUTH_V3_8_32.name);
     return { groth16VerifierAuthV3_8_32 };
+  },
+);
+
+export const Groth16VerifierAuthV4Module = buildModule("Groth16VerifierAuthV4Module", (m) => {
+  const groth16VerifierAuthV4 = m.contract(contractsInfo.GROTH16_VERIFIER_AUTH_V4.name);
+  return { groth16VerifierAuthV4 };
+});
+
+export const Groth16VerifierAuthV4_8_32Module = buildModule(
+  "Groth16VerifierAuthV4_8_32Module",
+  (m) => {
+    const groth16VerifierAuthV4_8_32 = m.contract(contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.name);
+    return { groth16VerifierAuthV4_8_32 };
   },
 );

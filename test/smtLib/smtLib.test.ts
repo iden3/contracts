@@ -1,17 +1,19 @@
 import { expect } from "chai";
 import { network } from "hardhat";
 import { addLeaf, type FixedArray, genMaxBinaryNumber, type MtpProof } from "../utils/state-utils";
+import { smtReference } from "../utils/smt-reference";
 import {
   BinarySearchTestWrapperModule,
-  SmtLibTestWrapperModule,
+  smtLibTestWrapperModules,
 } from "../../ignition/modules/deployEverythingBasicStrategy/testHelpers";
+import { CURVES, mapCurves, type PoseidonCurve } from "../../ignition/modules/curves";
 import { SMT_MAX_DEPTH } from "../../helpers/constants";
 
 const { ethers, networkHelpers, ignition, provider } = await network.connect();
 
 type ParamsProofByHistoricalRoot = {
   index: number | bigint | string;
-  historicalRoot: number | string;
+  historicalRoot: number | bigint | string;
 };
 type ParamsProofByBlock = { index: number | bigint | string; blockNumber: number | string };
 type ParamsProofByTime = { index: number | bigint | string; timestamp: number | string };
@@ -46,22 +48,36 @@ type TestCaseRootHistory = {
   [key: string]: any;
 };
 
-async function deployContractsFixture() {
-  const params = {
-    SmtLibTestWrapperModule: {
-      maxDepth: SMT_MAX_DEPTH,
-    },
+// loadFixture tells fixtures apart by function, so each curve's is made once.
+const deployFixtures = mapCurves(({ curve }) => {
+  const wrapperModule = smtLibTestWrapperModules[curve];
+
+  return async function deployContractsFixture() {
+    const parameters = { [wrapperModule.id]: { maxDepth: SMT_MAX_DEPTH } };
+    const { smtLibTestWrapper } = await ignition.deploy(wrapperModule, { parameters });
+    return { smtLibTestWrapper };
   };
-  const smtLibTestWrapper = (await ignition.deploy(SmtLibTestWrapperModule, { parameters: params }))
-    .smtLibTestWrapper;
-  return { smtLibTestWrapper };
+});
+
+// Runs a block against SmtLib linked to each curve's Poseidon. Only the blocks that assert a
+// hash are looped. The rest are left on a plain describe: relinking the BLS wrapper to the BN254
+// Poseidon leaves every one of their cases green, so a second curve adds no coverage there.
+function describeEachCurve(
+  title: string,
+  block: (this: Mocha.Suite, curve: PoseidonCurve) => void,
+) {
+  for (const { curve } of Object.values(CURVES)) {
+    describe(`${title} (${curve})`, function () {
+      block.call(this, curve);
+    });
+  }
 }
 
-describe("Merkle tree proofs of SMT", () => {
+describeEachCurve("Merkle tree proofs of SMT", (curve) => {
   let smt: any;
 
   beforeEach(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployContractsFixture));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures[curve]));
   });
 
   describe("SMT existence proof", () => {
@@ -207,7 +223,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCasesExistence) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -359,7 +375,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCasesExistence) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -433,7 +449,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCases) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -583,7 +599,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCasesNonExistence) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -737,7 +753,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCasesNonExistence) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -871,7 +887,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCases) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -912,7 +928,7 @@ describe("Merkle tree proofs of SMT", () => {
 
       for (const testCase of testCases) {
         it(`${testCase.description}`, async () => {
-          await checkTestCaseMTPProof(smt, testCase);
+          await checkTestCaseMTPProof(smt, testCase, curve);
         });
       }
     });
@@ -1014,7 +1030,7 @@ describe("Merkle tree proofs of SMT", () => {
 
     for (const testCase of testCases) {
       it(`${testCase.description}`, async () => {
-        await checkTestCaseMTPProof(smt, testCase);
+        await checkTestCaseMTPProof(smt, testCase, curve);
       });
     }
   });
@@ -1027,7 +1043,7 @@ describe("Root history requests", function () {
   let pubStates: { [key: string]: string | number }[] = [];
 
   before(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployContractsFixture));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
 
     pubStates = [];
     pubStates.push(await addLeaf(ethers, smt, 1, 10));
@@ -1090,11 +1106,11 @@ describe("Root history requests", function () {
   });
 });
 
-describe("Root history duplicates", function () {
+describe("Root history duplicates", () => {
   let smt: any;
 
   beforeEach(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployContractsFixture));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
   });
 
   it("comprehensive check", async () => {
@@ -1640,10 +1656,10 @@ describe("Binary search in SMT root history", () => {
   });
 });
 
-describe("Binary search in SMT proofs", () => {
+describeEachCurve("Binary search in SMT proofs", (curve) => {
   let smt: any;
   beforeEach(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployContractsFixture));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures[curve]));
   });
 
   describe("Zero root proofs", () => {
@@ -1688,7 +1704,7 @@ describe("Binary search in SMT proofs", () => {
 
     for (const testCase of testCases) {
       it(`${testCase.description}`, async () => {
-        await checkTestCaseMTPProof(smt, testCase);
+        await checkTestCaseMTPProof(smt, testCase, curve);
       });
     }
   });
@@ -1749,7 +1765,7 @@ describe("Binary search in SMT proofs", () => {
         if (isProofByBlock(testCase.paramsToGetProof)) {
           testCase.paramsToGetProof.blockNumber = block.number + 1;
         }
-        await checkTestCaseMTPProof(smt, testCase);
+        await checkTestCaseMTPProof(smt, testCase, curve);
       });
     }
   });
@@ -1758,7 +1774,7 @@ describe("Binary search in SMT proofs", () => {
 describe("Edge cases with exceptions", () => {
   let smt: any;
   beforeEach(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployContractsFixture));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
   });
 
   it("getRootInfo() should throw when root does not exist", async () => {
@@ -1780,7 +1796,7 @@ describe("maxDepth setting tests", () => {
   let smt;
 
   before(async () => {
-    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployContractsFixture));
+    ({ smtLibTestWrapper: smt } = await networkHelpers.loadFixture(deployFixtures.bn128));
   });
 
   it("Max depth should be 64", async () => {
@@ -1817,9 +1833,11 @@ describe("maxDepth setting tests", () => {
   });
 });
 
-async function checkTestCaseMTPProof(smt: any, testCase: TestCaseMTPProof) {
+async function checkTestCaseMTPProof(smt: any, bn128Case: TestCaseMTPProof, curve: PoseidonCurve) {
   let blockNumberDifference;
   let timestampDifference;
+
+  const testCase = await testCaseFor(curve, bn128Case);
 
   for (const param of testCase.leavesToInsert) {
     if (param.error) {
@@ -1888,6 +1906,45 @@ async function checkTestCaseMTPProof(smt: any, testCase: TestCaseMTPProof) {
   checkMtpProof(proof, testCase.expectedProof as MtpProof);
 }
 
+// The tables hold BN254 golden vectors. This replays a case off chain, on BN254 and on `curve`,
+// up to the state its vector describes. The BN254 reference has to reproduce the vector there, and
+// the curve's reference, given the same inserts, says what the contract has to return on `curve`.
+async function testCaseFor(
+  curve: PoseidonCurve,
+  testCase: TestCaseMTPProof,
+): Promise<TestCaseMTPProof> {
+  const { leavesToInsert, paramsToGetProof, expectedProof } = testCase;
+  const vectors = await smtReference("bn128", SMT_MAX_DEPTH);
+  const reference = await smtReference(curve, SMT_MAX_DEPTH);
+
+  for (const { i, v, error } of leavesToInsert) {
+    // A vector taken at a historical root describes the tree as it was then.
+    if (expectedProof && vectors.root() === BigInt(expectedProof.root)) break;
+
+    for (const tree of [vectors, reference]) {
+      const added = tree.add(BigInt(i), BigInt(v));
+      if (error) await expect(added).to.be.rejectedWith(error);
+      else await added;
+    }
+  }
+
+  if (!expectedProof) return testCase;
+
+  const index = BigInt(expectedProof.index);
+  checkMtpProof(await vectors.proof(index), expectedProof);
+  // On BN254 the contract is held to the literals themselves.
+  if (curve === "bn128") return testCase;
+
+  const proof = await reference.proof(index);
+  return {
+    ...testCase,
+    paramsToGetProof: isProofByHistoricalRoot(paramsToGetProof)
+      ? { ...paramsToGetProof, historicalRoot: proof.root }
+      : paramsToGetProof,
+    expectedProof: proof,
+  };
+}
+
 function checkMtpProof(proof, expectedProof: MtpProof) {
   expect(proof.root).to.equal(expectedProof.root);
   expect(proof.existence).to.equal(expectedProof.existence);
@@ -1899,7 +1956,7 @@ function checkMtpProof(proof, expectedProof: MtpProof) {
   expect(proof.auxValue).to.equal(expectedProof.auxValue);
 }
 
-function checkSiblings(siblings, expectedSiblings: FixedArray<string, 64>) {
+function checkSiblings(siblings, expectedSiblings: MtpProof["siblings"]) {
   expect(siblings.length).to.equal(expectedSiblings.length);
   for (let i = 0; i < siblings.length; i++) {
     expect(siblings[i]).to.equal(expectedSiblings[i]);

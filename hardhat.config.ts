@@ -72,6 +72,15 @@ export default defineConfig({
           },
         },
       },
+      "contracts/verifiers/UniversalVerifierV4.sol": {
+        version: "0.8.27",
+        settings: {
+          optimizer: {
+            enabled: true,
+            runs: 80,
+          },
+        },
+      },
       "contracts/test-helpers/VerifierTestWrapper.sol": {
         version: "0.8.27",
         settings: {
@@ -118,6 +127,15 @@ export default defineConfig({
         },
       },
       "contracts/state/State.sol": {
+        version: "0.8.27",
+        settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+      "contracts/state/StateBls.sol": {
         version: "0.8.27",
         settings: {
           optimizer: {

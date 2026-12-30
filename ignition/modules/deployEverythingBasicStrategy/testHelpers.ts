@@ -1,8 +1,10 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
-import { SmtLibModule } from "./libraries";
+import { SmtLibModule, smtLibModules } from "./libraries";
+import { mapCurves } from "../curves";
 import { AuthV2ValidatorImplementationModule } from "./authV2Validator";
 import StateModule from "./state";
 import {
+  CIRCUIT_ID_V4,
   contractsInfo,
   TRANSPARENT_UPGRADEABLE_PROXY_ABI,
   TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
@@ -12,6 +14,10 @@ import { AuthV3ValidatorImplementationModule } from "./authV3Validator";
 import { LinkedMultiQueryStableValidatorImplementationModule } from "./linkedMultiQueryStableValidator";
 import { CircuitId } from "@0xpolygonid/js-sdk";
 import { AuthV3_8_32ValidatorImplementationModule } from "./authV3_8_32Validator";
+import { AuthV4ValidatorImplementationModule } from "./authV4Validator";
+import { AuthV4_8_32ValidatorImplementationModule } from "./authV4_8_32Validator";
+import { CredentialAtomicQueryV4ValidatorImplementationModule } from "./credentialAtomicQueryV4Validator";
+import { StateBlsModule } from "./state";
 
 export const Groth16VerifierStubModule = buildModule("Groth16VerifierStubModule", (m) => {
   const groth16VerifierStub = m.contract("Groth16VerifierStub");
@@ -23,6 +29,14 @@ export const Groth16VerifierValidatorStubModule = buildModule(
   (m) => {
     const groth16VerifierValidatorStub = m.contract("Groth16VerifierValidatorStub");
     return { groth16VerifierValidatorStub };
+  },
+);
+
+export const Groth16VerifierBlsValidatorStubModule = buildModule(
+  "Groth16VerifierBlsValidatorStubModule",
+  (m) => {
+    const groth16VerifierBlsValidatorStub = m.contract("Groth16VerifierBlsValidatorStub");
+    return { groth16VerifierBlsValidatorStub };
   },
 );
 
@@ -60,21 +74,26 @@ export const AuthValidatorStubModule = buildModule("AuthValidatorStubModule", (m
   return { authValidatorStub };
 });
 
-export const SmtLibTestWrapperModule = buildModule("SmtLibTestWrapperModule", (m) => {
-  const smtLib = m.useModule(SmtLibModule).smtLib;
+export const smtLibTestWrapperModules = mapCurves(({ curve, infix }) =>
+  buildModule(`SmtLibTestWrapper${infix}Module`, (m) => {
+    const smtLib = m.useModule(smtLibModules[curve]).smtLib;
 
-  const maxDepth = m.getParameter("maxDepth");
-  if (!maxDepth) {
-    throw new Error(`Failed to get maxDepth`);
-  }
+    const maxDepth = m.getParameter("maxDepth");
+    if (!maxDepth) {
+      throw new Error(`Failed to get maxDepth`);
+    }
 
-  const smtLibTestWrapper = m.contract("SmtLibTestWrapper", [maxDepth], {
-    libraries: {
-      SmtLib: smtLib,
-    },
-  });
-  return { smtLibTestWrapper };
-});
+    const smtLibTestWrapper = m.contract("SmtLibTestWrapper", [maxDepth], {
+      libraries: {
+        SmtLib: smtLib,
+      },
+    });
+    return { smtLibTestWrapper };
+  }),
+);
+
+export const { bn128: SmtLibTestWrapperModule, bls12381: SmtLibTestWrapperBlsModule } =
+  smtLibTestWrapperModules;
 
 export const BinarySearchTestWrapperModule = buildModule("BinarySearchTestWrapperModule", (m) => {
   const smtLib = m.useModule(SmtLibModule).smtLib;
@@ -224,6 +243,92 @@ export const AuthV3_8_32ValidatorWithGroth16VerifierStubModule = buildModule(
     );
     const authV3_8_32Validator = m.contractAt(contractsInfo.VALIDATOR_AUTH_V3_8_32.name, proxy);
     return { authV3_8_32Validator, state, implementation };
+  },
+);
+
+const AuthV4ValidatorProxyWithGroth16VerifierStubModule = buildModule(
+  "AuthV4ValidatorProxyWithGroth16VerifierStubModule",
+  (m) => {
+    const { implementation } = m.useModule(AuthV4ValidatorImplementationModule);
+    const { groth16VerifierBlsValidatorStub } = m.useModule(Groth16VerifierBlsValidatorStubModule);
+    const state = m.useModule(StateBlsModule).state;
+
+    const proxyAdminOwner = m.getAccount(0);
+    const contractOwner = m.getAccount(0);
+
+    const initializeData = m.encodeFunctionCall(implementation, "initialize", [
+      state,
+      groth16VerifierBlsValidatorStub,
+      contractOwner,
+    ]);
+
+    const proxy = m.contract(
+      "TransparentUpgradeableProxy",
+      {
+        abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
+        contractName: "TransparentUpgradeableProxy",
+        bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
+        sourceName: "",
+        linkReferences: {},
+      },
+      [implementation, proxyAdminOwner, initializeData],
+    );
+
+    return { proxy, state, implementation };
+  },
+);
+
+export const AuthV4ValidatorWithGroth16VerifierStubModule = buildModule(
+  "AuthV4ValidatorWithGroth16VerifierStubModule",
+  (m) => {
+    const { proxy, state, implementation } = m.useModule(
+      AuthV4ValidatorProxyWithGroth16VerifierStubModule,
+    );
+    const authV4Validator = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4.name, proxy);
+    return { authV4Validator, state, implementation };
+  },
+);
+
+const AuthV4_8_32ValidatorProxyWithGroth16VerifierStubModule = buildModule(
+  "AuthV4_8_32ValidatorProxyWithGroth16VerifierStubModule",
+  (m) => {
+    const { implementation } = m.useModule(AuthV4_8_32ValidatorImplementationModule);
+    const { groth16VerifierBlsValidatorStub } = m.useModule(Groth16VerifierBlsValidatorStubModule);
+    const state = m.useModule(StateBlsModule).state;
+
+    const proxyAdminOwner = m.getAccount(0);
+    const contractOwner = m.getAccount(0);
+
+    const initializeData = m.encodeFunctionCall(implementation, "initialize", [
+      state,
+      groth16VerifierBlsValidatorStub,
+      contractOwner,
+    ]);
+
+    const proxy = m.contract(
+      "TransparentUpgradeableProxy",
+      {
+        abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
+        contractName: "TransparentUpgradeableProxy",
+        bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
+        sourceName: "",
+        linkReferences: {},
+      },
+      [implementation, proxyAdminOwner, initializeData],
+    );
+
+    return { proxy, state, implementation };
+  },
+);
+
+export const AuthV4_8_32ValidatorWithGroth16VerifierStubModule = buildModule(
+  "AuthV4_8_32ValidatorWithGroth16VerifierStubModule",
+  (m) => {
+    const { proxy, state, implementation } = m.useModule(
+      AuthV4_8_32ValidatorProxyWithGroth16VerifierStubModule,
+    );
+    const authV4_8_32Validator = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4_8_32.name, proxy);
+    return { authV4_8_32Validator, state, implementation };
   },
 );
 
@@ -673,6 +778,62 @@ export const ValidatorWhitelistTestWrapperModule = buildModule(
       crossChainProofValidator,
       stateLib,
       smtLib,
+    };
+  },
+);
+
+// One stub per circuit id, so a test can tell which verifier a proof was sent to.
+const CredentialAtomicQueryV4ValidatorProxyWithGroth16VerifierStubModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorProxyWithGroth16VerifierStubModule",
+  (m) => {
+    const { implementation } = m.useModule(CredentialAtomicQueryV4ValidatorImplementationModule);
+    const verifierStub = m.contract("Groth16VerifierBlsValidatorStub", [], {
+      id: "VerifierStub",
+    });
+    const verifierStub_16_16_64_16_32 = m.contract("Groth16VerifierBlsValidatorStub", [], {
+      id: "VerifierStub_16_16_64_16_32",
+    });
+    const state = m.useModule(StateBlsModule).state;
+
+    const proxyAdminOwner = m.getAccount(0);
+    const contractOwner = m.getAccount(0);
+
+    const initializeData = m.encodeFunctionCall(implementation, "initialize", [
+      state,
+      [verifierStub, verifierStub_16_16_64_16_32],
+      [CIRCUIT_ID_V4.AtomicQueryV4OnChain, CIRCUIT_ID_V4.AtomicQueryV4OnChain_16_16_64_16_32],
+      contractOwner,
+    ]);
+
+    const proxy = m.contract(
+      "TransparentUpgradeableProxy",
+      {
+        abi: TRANSPARENT_UPGRADEABLE_PROXY_ABI,
+        contractName: "TransparentUpgradeableProxy",
+        bytecode: TRANSPARENT_UPGRADEABLE_PROXY_BYTECODE,
+        sourceName: "",
+        linkReferences: {},
+      },
+      [implementation, proxyAdminOwner, initializeData],
+    );
+
+    return { proxy, state, implementation, verifierStub, verifierStub_16_16_64_16_32 };
+  },
+);
+
+export const CredentialAtomicQueryV4ValidatorWithGroth16VerifierStubModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorWithGroth16VerifierStubModule",
+  (m) => {
+    const { proxy, state, implementation, verifierStub, verifierStub_16_16_64_16_32 } = m.useModule(
+      CredentialAtomicQueryV4ValidatorProxyWithGroth16VerifierStubModule,
+    );
+    const credentialAtomicQueryV4Validator = m.contractAt(contractsInfo.VALIDATOR_V4.name, proxy);
+    return {
+      credentialAtomicQueryV4Validator,
+      state,
+      implementation,
+      verifierStub,
+      verifierStub_16_16_64_16_32,
     };
   },
 );

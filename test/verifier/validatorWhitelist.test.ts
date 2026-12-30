@@ -24,8 +24,6 @@ describe("ValidatorWhitelist tests", function () {
 
     const parameters: any = {
       CrossChainProofValidatorModule: {
-        domainName: "StateInfo",
-        signatureVersion: "1",
         oracleSigningAddress: oracleSigningAddress,
       },
       StateProxyModule: {

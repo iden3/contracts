@@ -1,3 +1,4 @@
+import { ethers } from "ethers";
 type Grow<T, A extends Array<T>> = ((x: T, ...xs: A) => void) extends (...a: infer X) => void
   ? X
   : never;
@@ -9,15 +10,17 @@ type GrowToSize<T, A extends Array<T>, N extends number> = {
 
 export type FixedArray<T, N extends number> = GrowToSize<T, [], N>;
 
+type Word = number | string | bigint;
+
 export type MtpProof = {
-  root: number | string;
+  root: Word;
   existence: boolean;
-  siblings: FixedArray<string, 64>;
-  index: number | string;
-  value: number | string;
+  siblings: FixedArray<Word, 64>;
+  index: Word;
+  value: Word;
   auxExistence: boolean;
-  auxIndex: number | string;
-  auxValue: number | string;
+  auxIndex: Word;
+  auxValue: Word;
 };
 
 export function genMaxBinaryNumber(digits: number): bigint {
@@ -136,6 +139,29 @@ export async function publishStateWithStubProof(
   };
 }
 
+// Ethereum-based identities transit without a ZK proof, so this works on a State of either curve.
+export async function publishEthIdentityState(ethers: any, state: any) {
+  const [signer] = await ethers.getSigners();
+  const genesisUtils = await ethers.deployContract("GenesisUtilsWrapper");
+  const id = await genesisUtils.calcOnchainIdFromAddress(
+    await state.getDefaultIdType(),
+    signer.address,
+  );
+  await state.transitStateGeneric(id, 0, 1, true, 1, "0x");
+}
+
+// The auth validators expose no getter for their State, so read it from their storage struct,
+// where `state` follows a mapping and an array.
+export async function getAuthValidatorStateAddress(
+  ethers: any,
+  validator: any,
+  storageLocation: string,
+): Promise<string> {
+  const slot = BigInt(storageLocation) + 2n;
+  const word = await ethers.provider.getStorage(await validator.getAddress(), slot);
+  return ethers.getAddress(ethers.dataSlice(word, 12));
+}
+
 export function toJson(data) {
   return JSON.stringify(data, (_, v) => (typeof v === "bigint" ? `${v}n` : v)).replace(
     /"(-?\d+)n"/g,
@@ -156,6 +182,24 @@ export function prepareInputs(json: any): any {
   };
 
   return { inputs: pub_signals, ...preparedProof };
+}
+
+// snarkjs BLS12-381 proof to EIP-2537 words: each base field element is two words and,
+// unlike BN254, the G2 coefficients keep the (c0, c1) order.
+export function prepareInputsBls(json: any): any {
+  const { proof, pub_signals } = json;
+  const { pi_a, pi_b, pi_c } = proof;
+  const toWords = (element: string) => {
+    const word = ethers.toBeHex(BigInt(element), 64);
+    return [ethers.dataSlice(word, 0, 32), ethers.dataSlice(word, 32)];
+  };
+
+  return {
+    inputs: pub_signals,
+    pi_a: pi_a.slice(0, 2).flatMap(toWords),
+    pi_b: pi_b.slice(0, 2).flat().flatMap(toWords),
+    pi_c: pi_c.slice(0, 2).flatMap(toWords),
+  };
 }
 export interface VerificationInfo {
   inputs: Array<string>;

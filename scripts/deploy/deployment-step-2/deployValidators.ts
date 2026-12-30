@@ -17,12 +17,18 @@ import {
   EthIdentityValidatorAtModule,
   LinkedMultiQueryStableValidatorAtModule,
   LinkedMultiQueryValidatorAtModule,
+  AuthV4ValidatorAtModule,
+  AuthV4_8_32ValidatorAtModule,
+  CredentialAtomicQueryV4ValidatorAtModule,
 } from "../../../ignition/modules/contractsAt";
 import { network } from "hardhat";
 import CredentialAtomicQueryV3StableValidatorModule from "../../../ignition/modules/credentialAtomicQueryV3StableValidator";
 import LinkedMultiQueryStableValidatorModule from "../../../ignition/modules/linkedMultiQueryStableValidator";
 import AuthV3ValidatorModule from "../../../ignition/modules/authV3Validator";
 import AuthV3_8_32ValidatorModule from "../../../ignition/modules/authV3_8_32Validator";
+import AuthV4ValidatorModule from "../../../ignition/modules/authV4Validator";
+import AuthV4_8_32ValidatorModule from "../../../ignition/modules/authV4_8_32Validator";
+import CredentialAtomicQueryV4ValidatorModule from "../../../ignition/modules/credentialAtomicQueryV4Validator";
 
 const { ethers, ignition } = await network.connect();
 
@@ -71,7 +77,12 @@ async function main() {
       moduleAt: LinkedMultiQueryStableValidatorAtModule,
       name: contractsInfo.VALIDATOR_LINKED_MULTI_QUERY_STABLE.name,
       verifierName: contractsInfo.GROTH16_VERIFIER_LINKED_MULTI_QUERY.name,
-    },    
+    },
+    {
+      moduleFinalImplementation: CredentialAtomicQueryV4ValidatorModule,
+      moduleAt: CredentialAtomicQueryV4ValidatorAtModule,
+      name: contractsInfo.VALIDATOR_V4.name,
+    },
   ];
 
   const authValidators = [
@@ -86,13 +97,25 @@ async function main() {
       moduleAt: AuthV3ValidatorAtModule,
       name: contractsInfo.VALIDATOR_AUTH_V3.name,
       verifierName: contractsInfo.GROTH16_VERIFIER_AUTH_V3.name,
-    },    
+    },
     {
       moduleFinalImplementation: AuthV3_8_32ValidatorModule,
       moduleAt: AuthV3_8_32ValidatorAtModule,
       name: contractsInfo.VALIDATOR_AUTH_V3_8_32.name,
       verifierName: contractsInfo.GROTH16_VERIFIER_AUTH_V3_8_32.name,
-    },    
+    },
+    {
+      moduleFinalImplementation: AuthV4ValidatorModule,
+      moduleAt: AuthV4ValidatorAtModule,
+      name: contractsInfo.VALIDATOR_AUTH_V4.name,
+      verifierName: contractsInfo.GROTH16_VERIFIER_AUTH_V4.name,
+    },
+    {
+      moduleFinalImplementation: AuthV4_8_32ValidatorModule,
+      moduleAt: AuthV4_8_32ValidatorAtModule,
+      name: contractsInfo.VALIDATOR_AUTH_V4_8_32.name,
+      verifierName: contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.name,
+    },
     {
       moduleFinalImplementation: EthIdentityValidatorModule,
       moduleAt: EthIdentityValidatorAtModule,

@@ -44,6 +44,10 @@ import {
   CredentialStatusPublisherRegistry,
   Iden3SmtRhsCredentialStatusPublisher,
   CircuitId,
+  CredentialStatus,
+  CredentialStatusResolveOptions,
+  CredentialStatusResolver,
+  RevocationStatus,
 } from "@0xpolygonid/js-sdk";
 import path from "path";
 
@@ -94,6 +98,11 @@ export async function initIdentityWallet(
   const bjjProvider = new BjjProvider(KmsKeyType.BabyJubJub, keyStore);
   const kms = new KMS();
   kms.registerKeyProvider(KmsKeyType.BabyJubJub, bjjProvider);
+  // The key type of a BLS12-381 identity.
+  kms.registerKeyProvider(
+    KmsKeyType.JubjubBls12381,
+    new BjjProvider(KmsKeyType.JubjubBls12381, keyStore),
+  );
 
   const credentialStatusPublisherRegistry = new CredentialStatusPublisherRegistry();
   credentialStatusPublisherRegistry.register(
@@ -106,15 +115,44 @@ export async function initIdentityWallet(
   });
 }
 
+// Proves non-revocation from the wallet's own merkle trees, for identities whose trees are not
+// published anywhere.
+class LocalTreeRevocationResolver implements CredentialStatusResolver {
+  constructor(private readonly wallet: () => IIdentityWallet) {}
+
+  async resolve(
+    credentialStatus: CredentialStatus,
+    opts?: CredentialStatusResolveOptions,
+  ): Promise<RevocationStatus> {
+    const { proof, treeState } = await this.wallet().generateNonRevocationMtpWithNonce(
+      opts!.issuerDID!,
+      BigInt(credentialStatus.revocationNonce ?? 0),
+    );
+    return {
+      mtp: proof,
+      issuer: {
+        state: treeState.state.hex(),
+        claimsTreeRoot: treeState.claimsRoot.hex(),
+        revocationTreeRoot: treeState.revocationRoot.hex(),
+        rootOfRoots: treeState.rootOfRoots.hex(),
+      },
+    };
+  }
+}
+
 export async function initInMemoryDataStorageAndWallets(
   configs: {
     contractAddress: string;
     rpcUrl: string;
     chainId: number;
   }[],
+  opts?: { localRevocation?: boolean },
 ) {
   const dataStorage = initInMemoryDataStorage(configs);
-  const credentialWallet = await initCredentialWallet(dataStorage);
+  const credentialWallet = await initCredentialWallet(
+    dataStorage,
+    opts?.localRevocation ? new LocalTreeRevocationResolver(() => identityWallet) : undefined,
+  );
   const memoryKeyStore = new InMemoryPrivateKeyStore();
 
   const identityWallet = await initIdentityWallet(dataStorage, credentialWallet, memoryKeyStore);
@@ -126,13 +164,13 @@ export async function initInMemoryDataStorageAndWallets(
   };
 }
 
-export async function initCredentialWallet(dataStorage: IDataStorage): Promise<CredentialWallet> {
+export async function initCredentialWallet(
+  dataStorage: IDataStorage,
+  rhsStatusResolver: CredentialStatusResolver = new RHSResolver(dataStorage.states),
+): Promise<CredentialWallet> {
   const resolvers = new CredentialStatusResolverRegistry();
   resolvers.register(CredentialStatusType.SparseMerkleTreeProof, new IssuerResolver());
-  resolvers.register(
-    CredentialStatusType.Iden3ReverseSparseMerkleTreeProof,
-    new RHSResolver(dataStorage.states),
-  );
+  resolvers.register(CredentialStatusType.Iden3ReverseSparseMerkleTreeProof, rhsStatusResolver);
   /* resolvers.register(
     CredentialStatusType.Iden3OnchainSparseMerkleTreeProof2023,
     new OnChainResolver([defaultEthConnectionConfig])

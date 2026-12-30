@@ -20,6 +20,8 @@ export type Groth16VerifierType =
   | "sigV2"
   | "v3"
   | "v3stable"
+  | "v4"
+  | "v4_16_16_64_16_32"
   | "lmq10"
   | "lmqstable"
   | "authV2"
@@ -161,6 +163,12 @@ export const VALIDATOR_TYPES = Object.freeze({
   AUTH_V2: "authV2",
 });
 
+// Circuit ids served by CredentialAtomicQueryV4Validator. js-sdk has no CircuitId entries for V4.
+export const CIRCUIT_ID_V4 = {
+  AtomicQueryV4OnChain: "credentialAtomicQueryV4OnChain",
+  AtomicQueryV4OnChain_16_16_64_16_32: "credentialAtomicQueryV4OnChain-16-16-64-16-32",
+} as const;
+
 export const contractsInfo = Object.freeze({
   CREATE2_ADDRESS_ANCHOR: {
     name: "Create2AddressAnchor",
@@ -184,6 +192,22 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  UNIVERSAL_VERIFIER_V4: {
+    name: "UniversalVerifierV4",
+    version: "3.1.0",
+    unifiedAddress: "0x2cd10759d6E31B20353cce9E6De23A2b3962F381",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.UniversalVerifierV4")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.UniversalVerifierV4")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
   STATE: {
     name: "State",
     version: "2.6.3",
@@ -195,6 +219,22 @@ export const contractsInfo = Object.freeze({
         "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
         "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
         ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.State")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
+  STATE_BLS: {
+    name: "StateBls",
+    version: "2.6.3",
+    unifiedAddress: "0x38652BA24c138061F21950Cb742C3B575236bD73",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.StateBls")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.StateBls")),
       ],
       constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
       libraries: {},
@@ -269,6 +309,24 @@ export const contractsInfo = Object.freeze({
         ethers.hexlify(
           ethers.toUtf8Bytes("iden3.create2.CredentialAtomicQueryV3StableValidator.v3"),
         ),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
+  VALIDATOR_V4: {
+    name: "CredentialAtomicQueryV4Validator",
+    version: "1.0.0",
+    unifiedAddress: "0xA14156Cb3209ec41E29316802300bF15E4ac41dB",
+    create2Calldata: ethers.hexlify(
+      ethers.toUtf8Bytes("iden3.create2.CredentialAtomicQueryV4Validator"),
+    ),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.CredentialAtomicQueryV4Validator")),
       ],
       constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
       libraries: {},
@@ -356,6 +414,38 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  VALIDATOR_AUTH_V4: {
+    name: "AuthV4Validator",
+    version: "1.0.0",
+    unifiedAddress: "0xAe724D8E54F1cb352038C5C2A36ccA57481b2635",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4Validator")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4Validator")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
+  VALIDATOR_AUTH_V4_8_32: {
+    name: "AuthV4_8_32Validator",
+    version: "1.0.0",
+    unifiedAddress: "0x85231a24bf326ACd2A3bE6F07C4a16DaE4c81E53",
+    create2Calldata: ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4_8_32Validator")),
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      constructorArgsProxy: [
+        "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e",
+        "0xae15d2023a76174a940cbb2b7f44012c728b9d74",
+        ethers.hexlify(ethers.toUtf8Bytes("iden3.create2.AuthV4_8_32Validator")),
+      ],
+      constructorArgsProxyAdmin: ["0xAe15d2023A76174a940cbb2b7F44012C728B9d74"],
+      libraries: {},
+    },
+  },
   VALIDATOR_ETH_IDENTITY: {
     name: "EthIdentityValidator",
     version: "1.0.0",
@@ -436,6 +526,15 @@ export const contractsInfo = Object.freeze({
       libraries: {},
     },
   },
+  SMT_LIB_BLS: {
+    name: "SmtLib",
+    unifiedAddress: "0x03Fb9542025a8332317169bBe255c345cf9F37e5",
+    create2Calldata: "",
+    verificationOpts: {
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
   POSEIDON_1: {
     name: "PoseidonUnit1L",
     unifiedAddress: "0xC72D76D7271924a2AD54a19D216640FeA3d138d9",
@@ -456,6 +555,26 @@ export const contractsInfo = Object.freeze({
     unifiedAddress: "0x0695cF2c6dfc438a4E40508741888198A6ccacC2",
     create2Calldata: "",
   },
+  POSEIDON_BLS_1: {
+    name: "PoseidonBlsUnit1L",
+    unifiedAddress: "0x286914766BFd4584e77793A6960235C127687D61",
+    create2Calldata: "",
+  },
+  POSEIDON_BLS_2: {
+    name: "PoseidonBlsUnit2L",
+    unifiedAddress: "0x5C6aF9f51b88F4C8A5ec6d49fC590E3a5F8C8a15",
+    create2Calldata: "",
+  },
+  POSEIDON_BLS_3: {
+    name: "PoseidonBlsUnit3L",
+    unifiedAddress: "0x437eC077d2E162C0ed96C35e93EA62e186b38200",
+    create2Calldata: "",
+  },
+  POSEIDON_BLS_4: {
+    name: "PoseidonBlsUnit4L",
+    unifiedAddress: "0x0d1F43Ab8F212E3444313C6a7004575485307529",
+    create2Calldata: "",
+  },
   GROTH16_VERIFIER_STATE_TRANSITION: {
     name: "Groth16VerifierStateTransition",
     unifiedAddress: "",
@@ -463,6 +582,17 @@ export const contractsInfo = Object.freeze({
     verificationOpts: {
       contract:
         "contracts/lib/groth16-verifiers/Groth16VerifierStateTransition.sol:Groth16VerifierStateTransition",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_STATE_TRANSITION_V4: {
+    name: "Groth16VerifierStateTransitionV4",
+    unifiedAddress: "0xc3c98a4B2A21A220a278fe9a34E212ceA55654ea",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierStateTransitionV4.sol:Groth16VerifierStateTransitionV4",
       constructorArgsImplementation: [],
       libraries: {},
     },
@@ -518,6 +648,28 @@ export const contractsInfo = Object.freeze({
     verificationOpts: {
       contract:
         "contracts/lib/groth16-verifiers/Groth16VerifierV3Stable_16_16_64_16_32Wrapper.sol:Groth16VerifierV3Stable_16_16_64_16_32Wrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_V4: {
+    name: "Groth16VerifierCredentialAtomicQueryV4OnChainWrapper",
+    unifiedAddress: "0x4939CAf256e3D3B7DDfDEa9477265f3680C6C325",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierCredentialAtomicQueryV4OnChainWrapper.sol:Groth16VerifierCredentialAtomicQueryV4OnChainWrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_V4_16_16_64_16_32: {
+    name: "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper",
+    unifiedAddress: "0x3C5085e56E7a2c045F6966964E7a1E5ddF28f850",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper.sol:Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32Wrapper",
       constructorArgsImplementation: [],
       libraries: {},
     },
@@ -595,6 +747,28 @@ export const contractsInfo = Object.freeze({
     verificationOpts: {
       contract:
         "contracts/lib/groth16-verifiers/Groth16VerifierAuthV3_8_32Wrapper.sol:Groth16VerifierAuthV3_8_32Wrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_AUTH_V4: {
+    name: "Groth16VerifierAuthV4Wrapper",
+    unifiedAddress: "0xA26F3a39705a5B945336dde24A0D76943fB774B9",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierAuthV4Wrapper.sol:Groth16VerifierAuthV4Wrapper",
+      constructorArgsImplementation: [],
+      libraries: {},
+    },
+  },
+  GROTH16_VERIFIER_AUTH_V4_8_32: {
+    name: "Groth16VerifierAuthV4_8_32Wrapper",
+    unifiedAddress: "0x95C411de71225183Ed9Ffb61B6f962196c493f5E",
+    create2Calldata: "",
+    verificationOpts: {
+      contract:
+        "contracts/lib/groth16-verifiers/Groth16VerifierAuthV4_8_32Wrapper.sol:Groth16VerifierAuthV4_8_32Wrapper",
       constructorArgsImplementation: [],
       libraries: {},
     },

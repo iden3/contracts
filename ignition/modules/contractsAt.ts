@@ -1,40 +1,29 @@
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { contractsInfo } from "../../helpers/constants";
+import { mapCurves } from "./curves";
+
+function buildContractAtModule(moduleId: string, contractName: string) {
+  return buildModule(moduleId, (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractName, contractAddress);
+    return { contract };
+  });
+}
+
+function buildProxyAtModule(moduleId: string, contractName: string) {
+  return buildModule(moduleId, (m) => {
+    const proxyAddress = m.getParameter("proxyAddress");
+    const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+    const proxy = m.contractAt(contractName, proxyAddress);
+    const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+    return { proxy, proxyAdmin };
+  });
+}
 
 export const Create2AddressAnchorAtModule = buildModule("Create2AddressAnchorAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");
   const contract = m.contractAt(contractsInfo.CREATE2_ADDRESS_ANCHOR.name, contractAddress);
 
-  return { contract };
-});
-
-export const Poseidon1AtModule = buildModule("Poseidon1AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_1.name, contractAddress);
-  return { contract };
-});
-
-export const Poseidon2AtModule = buildModule("Poseidon2AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_2.name, contractAddress);
-  return { contract };
-});
-
-export const Poseidon3AtModule = buildModule("Poseidon3AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_3.name, contractAddress);
-  return { contract };
-});
-
-export const Poseidon4AtModule = buildModule("Poseidon4AtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.POSEIDON_4.name, contractAddress);
-  return { contract };
-});
-
-export const SmtLibAtModule = buildModule("SmtLibAtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.SMT_LIB.name, contractAddress);
   return { contract };
 });
 
@@ -44,46 +33,56 @@ export const VerifierLibAtModule = buildModule("VerifierLibAtModule", (m) => {
   return { contract };
 });
 
-export const Groth16VerifierStateTransitionAtModule = buildModule(
-  "Groth16VerifierStateTransitionAtModule",
-  (m) => {
-    const contractAddress = m.getParameter("contractAddress");
-    const contract = m.contractAt(
-      contractsInfo.GROTH16_VERIFIER_STATE_TRANSITION.name,
-      contractAddress,
-    );
-    return { contract };
-  },
-);
-
 export const StateLibAtModule = buildModule("StateLibAtModule", (m) => {
   const contractAddress = m.getParameter("contractAddress");
   const contract = m.contractAt(contractsInfo.STATE_LIB.name, contractAddress);
   return { contract };
 });
 
-export const CrossChainProofValidatorAtModule = buildModule(
-  "CrossChainProofValidatorAtModule",
-  (m) => {
-    const contractAddress = m.getParameter("contractAddress");
-    const contract = m.contractAt(contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name, contractAddress);
-    return { contract };
-  },
-);
+export const contractsAtModules = mapCurves(({ infix, stateProxy, stateTransitionVerifier }) => ({
+  poseidon1: buildContractAtModule(`Poseidon${infix}1AtModule`, contractsInfo.POSEIDON_1.name),
+  poseidon2: buildContractAtModule(`Poseidon${infix}2AtModule`, contractsInfo.POSEIDON_2.name),
+  poseidon3: buildContractAtModule(`Poseidon${infix}3AtModule`, contractsInfo.POSEIDON_3.name),
+  poseidon4: buildContractAtModule(`Poseidon${infix}4AtModule`, contractsInfo.POSEIDON_4.name),
+  smtLib: buildContractAtModule(`SmtLib${infix}AtModule`, contractsInfo.SMT_LIB.name),
+  stateTransitionVerifier: buildContractAtModule(
+    `${stateTransitionVerifier.name}AtModule`,
+    stateTransitionVerifier.name,
+  ),
+  stateNewImplementation: buildContractAtModule(
+    `State${infix}NewImplementationAtModule`,
+    stateProxy.name,
+  ),
+  state: buildProxyAtModule(`State${infix}AtModule`, stateProxy.name),
+  crossChainProofValidator: buildContractAtModule(
+    `CrossChainProofValidator${infix}AtModule`,
+    contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name,
+  ),
+}));
 
-export const StateNewImplementationAtModule = buildModule("StateNewImplementationAtModule", (m) => {
-  const contractAddress = m.getParameter("contractAddress");
-  const contract = m.contractAt(contractsInfo.STATE.name, contractAddress);
-  return { contract };
-});
+export const {
+  poseidon1: Poseidon1AtModule,
+  poseidon2: Poseidon2AtModule,
+  poseidon3: Poseidon3AtModule,
+  poseidon4: Poseidon4AtModule,
+  smtLib: SmtLibAtModule,
+  stateTransitionVerifier: Groth16VerifierStateTransitionAtModule,
+  stateNewImplementation: StateNewImplementationAtModule,
+  state: StateAtModule,
+  crossChainProofValidator: CrossChainProofValidatorAtModule,
+} = contractsAtModules.bn128;
 
-export const StateAtModule = buildModule("StateAtModule", (m) => {
-  const proxyAddress = m.getParameter("proxyAddress");
-  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
-  const proxy = m.contractAt(contractsInfo.STATE.name, proxyAddress);
-  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
-  return { proxy, proxyAdmin };
-});
+export const {
+  poseidon1: PoseidonBls1AtModule,
+  poseidon2: PoseidonBls2AtModule,
+  poseidon3: PoseidonBls3AtModule,
+  poseidon4: PoseidonBls4AtModule,
+  smtLib: SmtLibBlsAtModule,
+  stateTransitionVerifier: Groth16VerifierStateTransitionV4AtModule,
+  stateNewImplementation: StateBlsNewImplementationAtModule,
+  state: StateBlsAtModule,
+  crossChainProofValidator: CrossChainProofValidatorBlsAtModule,
+} = contractsAtModules.bls12381;
 
 export const UniversalVerifierNewImplementationAtModule = buildModule(
   "UniversalVerifierNewImplementationAtModule",
@@ -98,6 +97,23 @@ export const UniversalVerifierAtModule = buildModule("UniversalVerifierAtModule"
   const proxyAddress = m.getParameter("proxyAddress");
   const proxyAdminAddress = m.getParameter("proxyAdminAddress");
   const proxy = m.contractAt(contractsInfo.UNIVERSAL_VERIFIER.name, proxyAddress);
+  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+  return { proxy, proxyAdmin };
+});
+
+export const UniversalVerifierV4NewImplementationAtModule = buildModule(
+  "UniversalVerifierV4NewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.UNIVERSAL_VERIFIER_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const UniversalVerifierV4AtModule = buildModule("UniversalVerifierV4AtModule", (m) => {
+  const proxyAddress = m.getParameter("proxyAddress");
+  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+  const proxy = m.contractAt(contractsInfo.UNIVERSAL_VERIFIER_V4.name, proxyAddress);
   const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
   return { proxy, proxyAdmin };
 });
@@ -247,6 +263,48 @@ export const Groth16VerifierV3Stable_16_16_64_16_32WrapperAtModule = buildModule
   },
 );
 
+export const Groth16VerifierCredentialAtomicQueryV4OnChainWrapperAtModule = buildModule(
+  "Groth16VerifierCredentialAtomicQueryV4OnChainWrapperAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.GROTH16_VERIFIER_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32WrapperAtModule =
+  buildModule(
+    "Groth16VerifierCredentialAtomicQueryV4OnChain_16_16_64_16_32WrapperAtModule",
+    (m) => {
+      const contractAddress = m.getParameter("contractAddress");
+      const contract = m.contractAt(
+        contractsInfo.GROTH16_VERIFIER_V4_16_16_64_16_32.name,
+        contractAddress,
+      );
+      return { contract };
+    },
+  );
+
+export const CredentialAtomicQueryV4ValidatorNewImplementationAtModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorNewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.VALIDATOR_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const CredentialAtomicQueryV4ValidatorAtModule = buildModule(
+  "CredentialAtomicQueryV4ValidatorAtModule",
+  (m) => {
+    const proxyAddress = m.getParameter("proxyAddress");
+    const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+    const proxy = m.contractAt(contractsInfo.VALIDATOR_V4.name, proxyAddress);
+    const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+    return { proxy, proxyAdmin };
+  },
+);
+
 export const Groth16VerifierLinkedMultiQuery10WrapperAtModule = buildModule(
   "Groth16VerifierLinkedMultiQuery10WrapperAtModule",
   (m) => {
@@ -371,6 +429,27 @@ export const Groth16VerifierAuthV3_8_32WrapperAtModule = buildModule(
   },
 );
 
+export const Groth16VerifierAuthV4WrapperAtModule = buildModule(
+  "Groth16VerifierAuthV4WrapperAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.GROTH16_VERIFIER_AUTH_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const Groth16VerifierAuthV4_8_32WrapperAtModule = buildModule(
+  "Groth16VerifierAuthV4_8_32WrapperAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(
+      contractsInfo.GROTH16_VERIFIER_AUTH_V4_8_32.name,
+      contractAddress,
+    );
+    return { contract };
+  },
+);
+
 export const AuthV2ValidatorNewImplementationAtModule = buildModule(
   "AuthV2ValidatorNewImplementationAtModule",
   (m) => {
@@ -418,6 +497,40 @@ export const AuthV3_8_32ValidatorAtModule = buildModule("AuthV3_8_32ValidatorAtM
   const proxyAddress = m.getParameter("proxyAddress");
   const proxyAdminAddress = m.getParameter("proxyAdminAddress");
   const proxy = m.contractAt(contractsInfo.VALIDATOR_AUTH_V3_8_32.name, proxyAddress);
+  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+  return { proxy, proxyAdmin };
+});
+
+export const AuthV4ValidatorNewImplementationAtModule = buildModule(
+  "AuthV4ValidatorNewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const AuthV4ValidatorAtModule = buildModule("AuthV4ValidatorAtModule", (m) => {
+  const proxyAddress = m.getParameter("proxyAddress");
+  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+  const proxy = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4.name, proxyAddress);
+  const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
+  return { proxy, proxyAdmin };
+});
+
+export const AuthV4_8_32ValidatorNewImplementationAtModule = buildModule(
+  "AuthV4_8_32ValidatorNewImplementationAtModule",
+  (m) => {
+    const contractAddress = m.getParameter("contractAddress");
+    const contract = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4_8_32.name, contractAddress);
+    return { contract };
+  },
+);
+
+export const AuthV4_8_32ValidatorAtModule = buildModule("AuthV4_8_32ValidatorAtModule", (m) => {
+  const proxyAddress = m.getParameter("proxyAddress");
+  const proxyAdminAddress = m.getParameter("proxyAdminAddress");
+  const proxy = m.contractAt(contractsInfo.VALIDATOR_AUTH_V4_8_32.name, proxyAddress);
   const proxyAdmin = m.contractAt("ProxyAdmin", proxyAdminAddress);
   return { proxy, proxyAdmin };
 });

@@ -3,7 +3,13 @@
   "StateProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
+  "StateBlsProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
   "UniversalVerifierProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
+  "UniversalVerifierV4ProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
   "IdentityTreeStoreProxyFirstImplementationModule": {
@@ -45,10 +51,25 @@
   "MCPaymentProxyFirstImplementationModule": {
     "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
   },
+  "AuthV4ValidatorProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
+  "AuthV4_8_32ValidatorProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
+  "CredentialAtomicQueryV4ValidatorProxyFirstImplementationModule": {
+    "proxyAdminOwner": "0xAe15d2023A76174a940cbb2b7F44012C728B9d74"
+  },
   "StateProxyFinalImplementationModule": {
     "defaultIdType": "0x0161"
   },
+  "StateBlsProxyFinalImplementationModule": {
+    "defaultIdType": "0x0161"
+  },
   "CrossChainProofValidatorModule": {
+    "oracleSigningAddress": "0x0aD316c6D3F29B76cBd8f5a1ED5e3990c6B5174C"
+  },
+  "CrossChainProofValidatorBlsModule": {
     "oracleSigningAddress": "0x0aD316c6D3F29B76cBd8f5a1ED5e3990c6B5174C"
   },
   "Create2AddressAnchorAtModule": {
@@ -73,9 +94,29 @@
     "proxyAddress": "0x3C9acB2205Aa72A05F6D77d708b5Cf85FCa3a896",
     "proxyAdminAddress": "0x3F570C4fE07c532cd274dF2d1dB26D74cc5F8F9A"
   },
+  "StateBlsAtModule": {
+    "proxyAddress": "0x38652BA24c138061F21950Cb742C3B575236bD73",
+    "proxyAdminAddress": "0x5530f526AC5cfF17FE5e28E7CaB5e843501824D7"
+  },
+  "AuthV4ValidatorAtModule": {
+    "proxyAddress": "0xAe724D8E54F1cb352038C5C2A36ccA57481b2635",
+    "proxyAdminAddress": "0xcC4B500803417596466A5f2f62d9784E35074C31"
+  },
+  "AuthV4_8_32ValidatorAtModule": {
+    "proxyAddress": "0x85231a24bf326ACd2A3bE6F07C4a16DaE4c81E53",
+    "proxyAdminAddress": "0xdfD8f83Ff711b3457d1Fc76D79Bedd70ACBAC74E"
+  },
+  "CredentialAtomicQueryV4ValidatorAtModule": {
+    "proxyAddress": "0xA14156Cb3209ec41E29316802300bF15E4ac41dB",
+    "proxyAdminAddress": "0xa14581b5289D1D0b00082C640Fcf85DA1e9fCb40"
+  },
   "UniversalVerifierAtModule": {
     "proxyAddress": "0x2B0D3f664A5EbbfBD76E6cbc2cA9A504a68d2F4F",
     "proxyAdminAddress": "0xa6452db752749e5486d5D05c530c22C7FaadFdcd"
+  },
+  "UniversalVerifierV4AtModule": {
+    "proxyAddress": "0x2cd10759d6E31B20353cce9E6De23A2b3962F381",
+    "proxyAdminAddress": "0x5062a1Bed562a12bae0Dc4D6f01A0d1657c4eC95"
   },
   "IdentityTreeStoreAtModule": {
     "proxyAddress": "0x7dF78ED37d0B39Ffb6d4D527Bb1865Bf85B60f81",
