@@ -1,4 +1,11 @@
-import { Contract, JsonRpcProvider } from "ethers";
+import {
+  type BaseContract,
+  Contract,
+  JsonRpcProvider,
+  type Overrides,
+  type Signer,
+  type TransactionRequest,
+} from "ethers";
 import fs from "fs";
 import {
   chainIdInfoMap,
@@ -75,6 +82,43 @@ export async function checkContractVersion(
   const version = await contract.VERSION();
 
   return { upgraded: contractVersion === version, currentVersion: version };
+}
+
+/**
+ * Sends a transaction with explicit gas and fee fields.
+ * hardhat-ledger signs `eth_sendTransaction` before Hardhat fills these fields in automatically,
+ * so plain transactions fail with `HHE713: Missing param "gas"` when using a Ledger account.
+ * Any gas or fee field already present in `tx` is kept.
+ */
+export async function sendTx(signer: Signer, tx: TransactionRequest) {
+  const filledTx = { ...tx };
+
+  if (filledTx.gasPrice == null) {
+    const feeData = await signer.provider!.getFeeData();
+    if (feeData.maxFeePerGas !== null && feeData.maxPriorityFeePerGas !== null) {
+      filledTx.maxFeePerGas ??= feeData.maxFeePerGas;
+      filledTx.maxPriorityFeePerGas ??= feeData.maxPriorityFeePerGas;
+    } else {
+      filledTx.gasPrice = feeData.gasPrice;
+    }
+  }
+  filledTx.gasLimit ??= ((await signer.estimateGas(tx)) * 120n) / 100n;
+
+  return signer.sendTransaction(filledTx);
+}
+
+/**
+ * Calls a state-changing contract method through `sendTx`, using the signer the contract is
+ * connected to. Use this instead of `contract.method(...)` so that Ledger accounts work.
+ */
+export async function sendContractTx(
+  contract: BaseContract,
+  method: string,
+  args: any[] = [],
+  overrides: Overrides = {},
+) {
+  const tx = await contract.getFunction(method).populateTransaction(...args, overrides);
+  return sendTx(contract.runner as Signer, tx);
 }
 
 export async function verifyContract(

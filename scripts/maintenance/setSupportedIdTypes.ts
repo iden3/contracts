@@ -1,4 +1,4 @@
-import { getChainId, getStateContractAddress } from "../../helpers/helperUtils";
+import { getChainId, getStateContractAddress, sendContractTx } from "../../helpers/helperUtils";
 import { contractsInfo, networks } from "../../helpers/constants";
 import { expect } from "chai";
 import { network } from "hardhat";
@@ -22,21 +22,21 @@ async function main() {
     iden3DefaultIdType = defaultIdType;
   } else {
     iden3DefaultIdType = defaultIdType.replace("0x02", "0x01");
-    const tx = await state.setDefaultIdType(iden3DefaultIdType);
+    const tx = await sendContractTx(state, "setDefaultIdType", [iden3DefaultIdType]);
     await tx.wait();
   }
 
   const polygonIdType = defaultIdType.replace("0x01", "0x02");
 
   if (!defaultIdTypeIsValid) {
-    let tx = await state.setSupportedIdType(defaultIdType, false);
+    let tx = await sendContractTx(state, "setSupportedIdType", [defaultIdType, false]);
     await tx.wait();
-    tx = await state.setSupportedIdType(iden3DefaultIdType, true);
+    tx = await sendContractTx(state, "setSupportedIdType", [iden3DefaultIdType, true]);
     await tx.wait();
   } else {
     const isDefaultIdTypeSupported = await state.isIdTypeSupported(defaultIdType);
     if (!isDefaultIdTypeSupported) {
-      const tx = await state.setSupportedIdType(defaultIdType, true);
+      const tx = await sendContractTx(state, "setSupportedIdType", [defaultIdType, true]);
       await tx.wait();
     }
     const isPolygonIdTypeSupported = await state.isIdTypeSupported(polygonIdType);
@@ -45,14 +45,14 @@ async function main() {
       isPolygonIdTypeSupported &&
       ![networks.POLYGON_AMOY.chainId, networks.POLYGON_MAINNET.chainId].includes(chainId)
     ) {
-      const tx = await state.setSupportedIdType(polygonIdType, false);
+      const tx = await sendContractTx(state, "setSupportedIdType", [polygonIdType, false]);
       await tx.wait();
     }
     if (
       !isPolygonIdTypeSupported &&
       [networks.POLYGON_AMOY.chainId, networks.POLYGON_MAINNET.chainId].includes(chainId)
     ) {
-      const tx = await state.setSupportedIdType(polygonIdType, true);
+      const tx = await sendContractTx(state, "setSupportedIdType", [polygonIdType, true]);
       await tx.wait();
     }
   }

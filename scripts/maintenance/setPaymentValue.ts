@@ -2,6 +2,7 @@ import { DID } from "@iden3/js-iden3-core";
 import { byteEncoder, calculateCoreSchemaHash } from "@0xpolygonid/js-sdk";
 import { Path } from "@iden3/js-jsonld-merklization";
 import { VCPayment, VCPayment__factory } from "../../typechain-types";
+import { sendContractTx } from "../../helpers/helperUtils";
 import { network } from "hardhat";
 
 const { ethers } = await network.connect();
@@ -102,13 +103,13 @@ async function main() {
   console.log("schemaHash", schemaHash.bigInt());
   console.log("issuerId", issuerId.bigInt());
 
-  const tx = await payment.setPaymentValue(
+  const tx = await sendContractTx(payment, "setPaymentValue", [
     issuerId.bigInt(),
     schemaHash.bigInt(),
     valueWei,
     ownerPartPercent,
     issuerWithdrawAddress,
-  );
+  ]);
   console.log(tx.hash);
 }
 

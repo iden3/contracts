@@ -4,6 +4,7 @@ import {
   getDeploymentParameters,
   getStateContractAddress,
   Logger,
+  sendContractTx,
   verifyContract,
 } from "../../helpers/helperUtils";
 import {
@@ -52,7 +53,9 @@ async function main() {
     chainId === 31337
       ? LEGACY_ORACLE_SIGNING_ADDRESS_HARDHAT
       : LEGACY_ORACLE_SIGNING_ADDRESS_PRODUCTION;
-  const tx = await validator.setLegacyOracleSigningAddress(legacySigningAddress);
+  const tx = await sendContractTx(validator, "setLegacyOracleSigningAddress", [
+    legacySigningAddress,
+  ]);
   await tx.wait();
   Logger.success(`Legacy Oracle signing address set to: ${legacySigningAddress}`);
 
@@ -81,7 +84,9 @@ async function main() {
     });
   }
 
-  const tx2 = await state.setCrossChainProofValidator(validator);
+  const tx2 = await sendContractTx(state, "setCrossChainProofValidator", [
+    await validator.getAddress(),
+  ]);
   await tx2.wait();
 
   Logger.success(

@@ -1,5 +1,5 @@
 import { contractsInfo } from "../../helpers/constants";
-import { getStateContractAddress } from "../../helpers/helperUtils";
+import { getStateContractAddress, sendContractTx } from "../../helpers/helperUtils";
 import { network } from "hardhat";
 
 const { ethers } = await network.connect();
@@ -14,7 +14,7 @@ async function main() {
     contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name,
     crossChainProofValidatorAddress,
   );
-  const tx = await crossChainProofValidator.disableLegacyOracleSigningAddress();
+  const tx = await sendContractTx(crossChainProofValidator, "disableLegacyOracleSigningAddress");
 
   console.log(
     `Tx ${tx.hash} disabled legacy Oracle Signing address in Cross-Chain Proof Validator ${await crossChainProofValidator.getAddress()}`,

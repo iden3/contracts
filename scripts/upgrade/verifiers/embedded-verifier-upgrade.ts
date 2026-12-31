@@ -5,6 +5,7 @@ import {
   getConfig,
   getDeploymentParameters,
   getStateContractAddress,
+  sendContractTx,
   verifyContract,
   writeDeploymentParameters,
 } from "../../../helpers/helperUtils";
@@ -170,7 +171,7 @@ async function main() {
   const crossChainProofValidatorAddress = await state.getCrossChainProofValidator();
   console.log("crossChainProofValidatorAddress: ", crossChainProofValidatorAddress);
 
-  const tx = await verifier.connect(signer).setState(state);
+  const tx = await sendContractTx(verifier.connect(signer), "setState", [state]);
   await tx.wait();
 
   await writeDeploymentParameters(parameters);

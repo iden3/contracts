@@ -4,7 +4,7 @@ import { Blockchain, DidMethod, NetworkId, DID } from "@iden3/js-iden3-core";
 import { buildVerifierId, byteEncoder, CircuitId, Operators } from "@0xpolygonid/js-sdk";
 import { contractsInfo } from "../../helpers/constants";
 import { Hex } from "@iden3/js-crypto";
-import { getChainId } from "../../helpers/helperUtils";
+import { getChainId, sendContractTx } from "../../helpers/helperUtils";
 import { calculateRequestID } from "../../test/utils/id-calculation-utils";
 import { network } from "hardhat";
 
@@ -171,18 +171,22 @@ async function main() {
     console.log(`Request ID to create: ${requestId}`);
   }
 
-  const tx = await verifier.setRequests(
+  const tx = await sendContractTx(
+    verifier,
+    "setRequests",
     [
-      {
-        requestId: requestId.toString(),
-        metadata:
-          circuitName === CircuitId.AuthV2
-            ? "0x"
-            : JSON.stringify(invokeRequestMetadataKYCAgeCredential),
-        validator: validatorAddress,
-        creator: await signer.getAddress(),
-        params: data,
-      },
+      [
+        {
+          requestId: requestId.toString(),
+          metadata:
+            circuitName === CircuitId.AuthV2
+              ? "0x"
+              : JSON.stringify(invokeRequestMetadataKYCAgeCredential),
+          validator: validatorAddress,
+          creator: await signer.getAddress(),
+          params: data,
+        },
+      ],
     ],
     // {
     //   gasPrice: 50000000000,

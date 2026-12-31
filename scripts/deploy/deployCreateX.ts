@@ -3,6 +3,7 @@ import {
   // SIGNED_SERIALISED_TRANSACTION_GAS_LIMIT_25000000,
   SIGNED_SERIALISED_TRANSACTION_GAS_LIMIT_3000000,
 } from "../../helpers/constants";
+import { sendTx } from "../../helpers/helperUtils";
 import { network } from "hardhat";
 
 const { ethers } = await network.connect();
@@ -33,7 +34,7 @@ async function main() {
     console.log(
       `Sending ${ethers.formatEther(minimumBalance - createXCreatorBalance)} ETH to CreateX creator address ${createXCreatorAddress}`,
     );
-    await signer.sendTransaction({
+    await sendTx(signer, {
       to: createXCreatorAddress,
       value: minimumBalance - createXCreatorBalance,
     });

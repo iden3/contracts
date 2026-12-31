@@ -1,5 +1,5 @@
 import { contractsInfo } from "../../../helpers/constants";
-import { getConfig, getDeploymentParameters } from "../../../helpers/helperUtils";
+import { getConfig, getDeploymentParameters, sendContractTx } from "../../../helpers/helperUtils";
 import StateModule from "../../../ignition/modules/state";
 import UniversalVerifierModule from "../../../ignition/modules/universalVerifier";
 import IdentityTreeStoreModule from "../../../ignition/modules/identityTreeStore";
@@ -239,7 +239,9 @@ async function main() {
       deploymentId: deploymentId,
     });
     if (!(await universalVerifier.isWhitelistedValidator(validatorDeployed.proxy.target))) {
-      const tx = await universalVerifier.addValidatorToWhitelist(validatorDeployed.proxy.target);
+      const tx = await sendContractTx(universalVerifier, "addValidatorToWhitelist", [
+        validatorDeployed.proxy.target,
+      ]);
       await tx.wait();
       console.log(
         `${validator.name} in address ${validatorDeployed.proxy.target} added to whitelisted validators`,
@@ -261,11 +263,13 @@ async function main() {
 
     for (const authMethod of validator.authMethods) {
       if (!(await universalVerifier.authMethodExists(authMethod))) {
-        const tx = await universalVerifier.setAuthMethod({
-          authMethod: authMethod,
-          validator: validatorDeployed.proxy.target,
-          params: "0x",
-        });
+        const tx = await sendContractTx(universalVerifier, "setAuthMethod", [
+          {
+            authMethod: authMethod,
+            validator: validatorDeployed.proxy.target,
+            params: "0x",
+          },
+        ]);
         await tx.wait();
         console.log(
           `${validator.name} in address ${validatorDeployed.proxy.target} with authMethod ${authMethod} added to auth methods`,
@@ -280,11 +284,13 @@ async function main() {
 
   const authMethodEmbeddedAuth = "embeddedAuth";
   if (!(await universalVerifier.authMethodExists(authMethodEmbeddedAuth))) {
-    const tx = await universalVerifier.setAuthMethod({
-      authMethod: authMethodEmbeddedAuth,
-      validator: contractsInfo.UNIVERSAL_VERIFIER.unifiedAddress,
-      params: "0x",
-    });
+    const tx = await sendContractTx(universalVerifier, "setAuthMethod", [
+      {
+        authMethod: authMethodEmbeddedAuth,
+        validator: contractsInfo.UNIVERSAL_VERIFIER.unifiedAddress,
+        params: "0x",
+      },
+    ]);
     await tx.wait();
     console.log(`${authMethodEmbeddedAuth} added to auth methods`);
   } else {
