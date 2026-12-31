@@ -1,4 +1,9 @@
-import { getChainId, getConfig, getDeploymentParameters } from "../../helpers/helperUtils";
+import {
+  getChainId,
+  getConfig,
+  getDeploymentParameters,
+  sendContractTx,
+} from "../../helpers/helperUtils";
 import CredentialAtomicQueryMTPV2ValidatorModule, {
   CredentialAtomicQueryMTPV2ValidatorProxyModule,
 } from "../../ignition/modules/credentialAtomicQueryMTPV2Validator";
@@ -203,7 +208,7 @@ async function main() {
       parameters: parameters,
     });
     if (!(await universalVerifier.isWhitelistedValidator(validatorDeployed.proxy.target))) {
-      const tx = await universalVerifier.addValidatorToWhitelist(validatorDeployed.proxy.target, {
+      const tx = await sendContractTx(universalVerifier, "addValidatorToWhitelist", [validatorDeployed.proxy.target], {
         // sepolia, base-mainnet/testnet, bnb-testnet: 10 000 000,
         // bnb-mainnet: 100 000 000
         gasPrice: 10000000,
@@ -228,11 +233,11 @@ async function main() {
       parameters: parameters,
     });
     if (!(await universalVerifier.authMethodExists(validator.authMethod))) {
-      const tx = await universalVerifier.setAuthMethod({
+      const tx = await sendContractTx(universalVerifier, "setAuthMethod", [{
         authMethod: validator.authMethod,
         validator: validatorDeployed.proxy.target,
         params: "0x",
-      }, {
+      }], {
         gasPrice: 10000000,
         // initialBaseFeePerGas: 10000000,
         // gasLimit: 500000,
@@ -249,11 +254,11 @@ async function main() {
   }
   const authMethodEmbeddedAuth = "embeddedAuth";
   if (!(await universalVerifier.authMethodExists(authMethodEmbeddedAuth))) {
-    const tx = await universalVerifier.setAuthMethod({
+    const tx = await sendContractTx(universalVerifier, "setAuthMethod", [{
       authMethod: authMethodEmbeddedAuth,
       validator: contractsInfo.UNIVERSAL_VERIFIER.unifiedAddress,
       params: "0x",
-    }, {
+    }], {
       gasPrice: 10000000,
       // initialBaseFeePerGas: 10000000,
       // gasLimit: 500000,

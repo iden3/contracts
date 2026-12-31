@@ -37,7 +37,7 @@ import {
   PROTOCOL_CONSTANTS,
   ZeroKnowledgeProofRequest,
 } from "@0xpolygonid/js-sdk";
-import { getChainId } from "../../../../helpers/helperUtils";
+import { getChainId, sendContractTx } from "../../../../helpers/helperUtils";
 import { calculateRequestID } from "../../../../test/utils/id-calculation-utils";
 import * as uuid from "uuid";
 import { Groth16VerifierType } from "../../../../helpers/constants";
@@ -706,15 +706,19 @@ export async function setZKPRequest_KYCAgeCredential(
       },
     };
 
-    const tx = await verifier.setRequests(
+    const tx = await sendContractTx(
+      verifier,
+      "setRequests",
       [
-        {
-          requestId: requestId.toString(),
-          metadata: JSON.stringify(invokeRequestMetadataKYCAgeCredential),
-          validator: validatorAddress,
-          creator: await signer.getAddress(),
-          params: dataKYCAgeCredential,
-        },
+        [
+          {
+            requestId: requestId.toString(),
+            metadata: JSON.stringify(invokeRequestMetadataKYCAgeCredential),
+            validator: validatorAddress,
+            creator: await signer.getAddress(),
+            params: dataKYCAgeCredential,
+          },
+        ],
       ],
       /*{
         gasPrice: 50000000000,

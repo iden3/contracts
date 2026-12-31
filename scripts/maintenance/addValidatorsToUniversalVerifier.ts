@@ -1,4 +1,4 @@
-import { getChainId, getConfig, Logger } from "../../helpers/helperUtils";
+import { getChainId, getConfig, Logger, sendContractTx } from "../../helpers/helperUtils";
 import { contractsInfo } from "../../helpers/constants";
 import path from "path";
 import fs from "fs";
@@ -107,9 +107,11 @@ async function main() {
       console.log(
         `Adding validator ${v.validatorContractName} (${v.validatorContractAddress}) to whitelist...`,
       );
-      const addToWhiteListTx = await universalVerifier
-        .connect(signer)
-        .addValidatorToWhitelist(v.validatorContractAddress);
+      const addToWhiteListTx = await sendContractTx(
+        universalVerifier.connect(signer),
+        "addValidatorToWhitelist",
+        [v.validatorContractAddress],
+      );
       await addToWhiteListTx.wait();
       Logger.success(
         `Validator ${v.validatorContractName} (${v.validatorContractAddress}) whitelisted`,
@@ -137,11 +139,17 @@ async function main() {
       `Setting auth method ${v.authMethod}: AuthValidator address (${v.authValidatorAddress})...`,
     );
     try {
-      const setAuthMethodTx = await universalVerifier.connect(signer).setAuthMethod({
-        authMethod: v.authMethod,
-        validator: v.authValidatorAddress,
-        params: "0x",
-      });
+      const setAuthMethodTx = await sendContractTx(
+        universalVerifier.connect(signer),
+        "setAuthMethod",
+        [
+          {
+            authMethod: v.authMethod,
+            validator: v.authValidatorAddress,
+            params: "0x",
+          },
+        ],
+      );
       await setAuthMethodTx.wait();
       Logger.success(
         `Auth method ${v.authMethod}: AuthValidator address (${v.authValidatorAddress}) set`,
@@ -155,11 +163,17 @@ async function main() {
 
   const authMethodEmbeddedAuth = "embeddedAuth";
   try {
-    const setAuthMethodTx = await universalVerifier.connect(signer).setAuthMethod({
-      authMethod: authMethodEmbeddedAuth,
-      validator: universalVerifierAddr,
-      params: "0x",
-    });
+    const setAuthMethodTx = await sendContractTx(
+      universalVerifier.connect(signer),
+      "setAuthMethod",
+      [
+        {
+          authMethod: authMethodEmbeddedAuth,
+          validator: universalVerifierAddr,
+          params: "0x",
+        },
+      ],
+    );
     await setAuthMethodTx.wait();
     Logger.success(`Auth method ${authMethodEmbeddedAuth} set`);
   } catch (error) {

@@ -1,5 +1,5 @@
 import { contractsInfo, ORACLE_SIGNING_ADDRESS_PRODUCTION } from "../../helpers/constants";
-import { getStateContractAddress } from "../../helpers/helperUtils";
+import { getStateContractAddress, sendContractTx } from "../../helpers/helperUtils";
 import { network } from "hardhat";
 
 const { ethers } = await network.connect();
@@ -16,7 +16,9 @@ async function main() {
     contractsInfo.CROSS_CHAIN_PROOF_VALIDATOR.name,
     crossChainProofValidatorAddress,
   );
-  const tx = await crossChainProofValidator.setOracleSigningAddress(oracleSigningAddress);
+  const tx = await sendContractTx(crossChainProofValidator, "setOracleSigningAddress", [
+    oracleSigningAddress,
+  ]);
 
   console.log(
     `Tx ${tx.hash} set oracle signing address to ${oracleSigningAddress} in CrossChainProofValidator contract ${await crossChainProofValidator.getAddress()}`,

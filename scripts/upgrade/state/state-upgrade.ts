@@ -5,6 +5,7 @@ import {
   getConfig,
   getDeploymentParameters,
   getStateContractAddress,
+  sendContractTx,
   verifyContract,
   writeDeploymentParameters,
 } from "../../../helpers/helperUtils";
@@ -120,7 +121,9 @@ async function main() {
   expect(defaultIdTypeAfter).to.equal(defaultIdTypeBefore);
   expect(stateOwnerAddressAfter).to.equal(stateOwnerAddressBefore);
 
-  const tx1 = await state.setCrossChainProofValidator(crossChainProofValidator.target);
+  const tx1 = await sendContractTx(state, "setCrossChainProofValidator", [
+    crossChainProofValidator.target,
+  ]);
   await tx1.wait();
 
   console.log("Contract Upgrade Finished");

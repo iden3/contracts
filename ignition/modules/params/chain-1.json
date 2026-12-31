@@ -49,7 +49,7 @@
     "defaultIdType": "0x0121"
   },
   "CrossChainProofValidatorModule": {
-    "oracleSigningAddress": "0x0aD316c6D3F29B76cBd8f5a1ED5e3990c6B5174C"
+    "oracleSigningAddress": "0x3a1eF363bEf33BF789FA0Eb2477E7042fB7e17a3"
   },
   "Create2AddressAnchorAtModule": {
     "contractAddress": "0x56fF81aBB5cdaC478bF236db717e4976b2ff841e"

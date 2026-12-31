@@ -1,5 +1,6 @@
 import { Signer } from "ethers";
 import { network } from "hardhat";
+import { sendContractTx, sendTx } from "../../../helpers/helperUtils";
 
 const { ethers } = await network.connect();
 
@@ -17,7 +18,7 @@ export async function transferOwnership(signer: Signer, contractAt: any) {
   const proxyOwnerSigner = await ethers.getImpersonatedSigner(await contractAt.proxy.owner());
 
   // transfer some ether to the proxy admin owner and state owner to pay for the transaction fees
-  await signer.sendTransaction({
+  await sendTx(signer, {
     to: proxyAdminOwnerSigner.address,
     value: etherAmount,
     maxFeePerGas,
@@ -31,6 +32,6 @@ export async function transferOwnership(signer: Signer, contractAt: any) {
   const tx2 = await contractAt.proxy.connect(proxyOwnerSigner).transferOwnership(await signer.getAddress());
   await tx2.wait();
 
-  const tx3 = await contractAt.proxy.connect(signer).acceptOwnership();
+  const tx3 = await sendContractTx(contractAt.proxy.connect(signer), "acceptOwnership");
   await tx3.wait();
 }
