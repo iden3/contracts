@@ -13,3 +13,4 @@ export * from "./modules/mcPayment";
 export * from "./modules/state";
 export * from "./modules/universalVerifier";
 export * from "./modules/vcPayment";
+export * from "./modules/crossChainProofValidatorNewDeployment";

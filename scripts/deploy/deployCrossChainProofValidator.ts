@@ -13,7 +13,7 @@ import {
   LEGACY_ORACLE_SIGNING_ADDRESS_PRODUCTION,
 } from "../../helpers/constants";
 import { network } from "hardhat";
-import { CrossChainProofValidatorModule } from "../../ignition";
+import { CrossChainProofValidatorModuleNewDeployment, CrossChainProofValidatorModuleNewDeploymentVersion } from "../../ignition";
 import { transferOwnership } from "../upgrade/helpers/utils";
 import { StateAtModule } from "../../ignition/modules/contractsAt";
 
@@ -28,19 +28,17 @@ async function main() {
   const chainId = await getChainId();
   const oracleSigningAddress = chainIdInfoMap.get(chainId)?.oracleSigningAddress;
 
-  const params: any = {
-    CrossChainProofValidatorModule: {
-      domainName: "StateInfo",
-      signatureVersion: "1",
-      oracleSigningAddress: oracleSigningAddress,
-    },
+  const params: any = {};
+
+  params["CrossChainProofValidatorModule".concat(CrossChainProofValidatorModuleNewDeploymentVersion)] = {
+    domainName: "StateInfo",
+    signatureVersion: "1",
+    oracleSigningAddress: oracleSigningAddress,
   };
 
   const validator = (
-    await ignition.deploy(CrossChainProofValidatorModule, {
+    await ignition.deploy(CrossChainProofValidatorModuleNewDeployment, {
       parameters: params,
-      deploymentId: `chain-${await getChainId()}-NewCrossChainProofValidator`, // Change this for new deployment
-      // if the deployment already exists in the network
     })
   ).crossChainProofValidator;
 
